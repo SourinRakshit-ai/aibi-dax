@@ -2475,6 +2475,37 @@ def abs_zero_comparison(expr: str) -> str | None:
     return None
 
 
+_ABS_NONPOSITIVE_MSG = (
+    "ABS(x) <= 0 means x = 0 — an absolute value is never negative, so "
+    "the only non-positive case is zero."
+)
+
+
+def abs_nonpositive(expr: str) -> str | None:
+    """`ABS(x) <= 0` is `x = 0`; the mirrored `0 >= ABS(x)` is the same test.
+
+    AST-driven: a `<=` binary with a one-argument ABS call on the left
+    and numeric literal 0 on the right, or a `>=` binary in the reverse
+    operand order. Strict `< 0` stays with rule 15's impossible bound,
+    and `>= 0` is always true, so neither is reported here.
+    """
+    try:
+        tree = parse(expr)
+    except ParseError:
+        return None
+    for binary in _walk_binaries(tree):
+        left, right = binary.left, binary.right
+        left_abs = isinstance(left, Call) and left.name.upper() == "ABS" and len(left.args) == 1
+        right_abs = isinstance(right, Call) and right.name.upper() == "ABS" and len(right.args) == 1
+        if (
+            binary.op == "<=" and left_abs and _numeric_literal(right) == 0
+        ) or (
+            binary.op == ">=" and right_abs and _numeric_literal(left) == 0
+        ):
+            return _ABS_NONPOSITIVE_MSG
+    return None
+
+
 _BLANK_IN_MINMAX_MSG = (
     "{fn}(x, BLANK()) is {result} — BLANK is ignored by MAX but is the "
     "smallest value for MIN."
@@ -2680,6 +2711,7 @@ ALL_RULES: list[Rule] = [
     self_call_comparison,
     nested_isblank,
     abs_zero_comparison,
+    abs_nonpositive,
     blank_in_minmax,
     if_repeats_condition,
     if_always_blank,

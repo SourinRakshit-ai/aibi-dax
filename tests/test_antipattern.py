@@ -1489,3 +1489,17 @@ def test_divide_negated_leaves_other_divisors_and_raw_division_alone():
     assert antipattern.divide_negated("DIVIDE([x], 1)") is None
     assert antipattern.divide_negated("DIVIDE([x], -2)") is None
     assert antipattern.divide_negated("[x] / -1") is None
+
+
+def test_abs_nonpositive_flags_both_operand_orders():
+    msg = antipattern.abs_nonpositive("ABS([x]) <= 0") or ""
+    mirrored = antipattern.abs_nonpositive("0 >= ABS([x])") or ""
+    assert "x = 0" in msg
+    assert mirrored == msg
+
+
+def test_abs_nonpositive_leaves_strict_and_positive_bounds_alone():
+    assert antipattern.abs_nonpositive("ABS([x]) < 0") is None
+    assert antipattern.abs_nonpositive("ABS([x]) >= 0") is None
+    assert antipattern.abs_nonpositive("ABS([x]) <= 1") is None
+    assert antipattern.abs_nonpositive("ABS([x]) = 0") is None
