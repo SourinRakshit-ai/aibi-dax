@@ -1468,3 +1468,11 @@ def test_iterator_add_zero_message_names_operator():
     msg = antipattern.sumx_add_zero("SUMX('T', [a] - 0)") or ""
     assert "x - 0" in msg and "+/-" not in msg
     assert "x + 0" in (antipattern.sumx_add_zero("SUMX('T', [a] + 0)") or "")
+
+
+def test_literal_condition_message_names_surviving_branch():
+    yes = antipattern.literal_condition("IF(1 = 1, 2, 3)") or ""
+    no = antipattern.literal_condition("IF(1 = 2, 2, 3)") or ""
+    assert "yes branch (2)" in yes
+    assert "else branch (3)" in no
+    assert "1.0" not in yes

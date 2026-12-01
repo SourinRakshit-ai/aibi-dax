@@ -131,7 +131,7 @@ unreachable even when the measure runs over thousands of rows:
 
 ```
 $ dxa lint "IF(1 = 1, 2, 3)"
-- IF(1.0 = 1.0, x, y) — the condition is a comparison of literal numbers, so it always returns the same branch.
+- IF(1 = 1, ...) — literal comparison; it always returns the yes branch (2).
 ```
 
 When the condition is TRUE() or FALSE() directly, the surviving

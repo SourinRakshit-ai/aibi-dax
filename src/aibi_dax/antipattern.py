@@ -2059,8 +2059,8 @@ def empty_in(expr: str) -> str | None:
 
 
 _LITERAL_CONDITION_MSG = (
-    "IF({lhs} {op} {rhs}, x, y) — the condition is a comparison of "
-    "literal numbers, so it always returns the same branch."
+    "IF({lhs} {op} {rhs}, ...) — literal comparison; it always returns "
+    "the {branch} branch ({result})."
 )
 
 
@@ -2084,9 +2084,17 @@ def literal_condition(expr: str) -> str | None:
         if not isinstance(cond, Binary) or cond.op not in ops:
             continue
         lhs, rhs = _numeric_literal(cond.left), _numeric_literal(cond.right)
-        if lhs is None or rhs is None:
+        if lhs is None or rhs is None or not isinstance(cond.left, Literal) or not isinstance(cond.right, Literal):
             continue
-        return _LITERAL_CONDITION_MSG.format(lhs=lhs, op=cond.op, rhs=rhs)
+        result = {
+            "=": lhs == rhs, "<>": lhs != rhs, "<": lhs < rhs,
+            ">": lhs > rhs, "<=": lhs <= rhs, ">=": lhs >= rhs,
+        }[cond.op]
+        return _LITERAL_CONDITION_MSG.format(
+            lhs=cond.left.text, op=cond.op, rhs=cond.right.text,
+            branch="yes" if result else "else",
+            result=getattr(call.args[1 if result else 2], "text", "the expression"),
+        )
     return None
 
 
