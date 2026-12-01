@@ -170,6 +170,39 @@ binding immediately returned. Read `unused_variable` and `trivial_var` in
 the rule reference for those. This recipe is about the useful middle
 ground — a binding that is actually read more than once.
 
+## Rewrite numeric no-ops before they reach the engine
+
+Two shapes look like arithmetic but are really a simpler predicate or a
+negation. `DIVIDE` by negative one never divides, and a non-positive
+absolute value can only be zero:
+
+```
+$ dxa lint "DIVIDE([Revenue], -1)"
+- DIVIDE(x, -1) is -x — a denominator of -1 is scalar negation, and BLANK propagates through both forms.
+```
+
+Write the negation directly. Plain subtraction from zero keeps BLANK
+propagation and avoids argparse treating a leading minus as a flag:
+
+```
+$ dxa lint "0 - [Revenue]"
+no findings
+```
+
+The ABS comparison is an equality test in disguise:
+
+```
+$ dxa lint "IF(ABS([Delta]) <= 0, 1, 0)"
+- ABS(x) <= 0 means x = 0 — an absolute value is never negative, so the only non-positive case is zero.
+```
+
+Name the predicate you actually mean:
+
+```
+$ dxa lint "IF([Delta] = 0, 1, 0)"
+no findings
+```
+
 ## Where to go next
 
 - [Anti-pattern rules](rules.md) — every rule, why it fires, and its
