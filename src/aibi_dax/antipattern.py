@@ -980,8 +980,7 @@ def unused_variable(expr: str) -> str | None:
 
 
 _COUNTROWS_ZERO_MSG = (
-    "COUNTROWS(t) = 0 is ISEMPTY(t) — one call states the emptiness "
-    "test directly (<> 0 and > 0 become NOT(ISEMPTY(t)))."
+    "COUNTROWS(t) {op} 0 — {rewrite}; one call states the emptiness test directly."
 )
 
 
@@ -1005,9 +1004,11 @@ def countrows_zero(expr: str) -> str | None:
         zero_right = _numeric_literal(right) == 0
         zero_left = _numeric_literal(left) == 0
         if isinstance(left, Call) and left.name.upper() == "COUNTROWS" and len(left.args) == 1 and zero_right and binary.op in {"=", "<>", ">"}:
-            return _COUNTROWS_ZERO_MSG
+            rewrite = "ISEMPTY(t)" if binary.op == "=" else "NOT(ISEMPTY(t))"
+            return _COUNTROWS_ZERO_MSG.format(op=binary.op, rewrite=rewrite)
         if isinstance(right, Call) and right.name.upper() == "COUNTROWS" and len(right.args) == 1 and zero_left and binary.op in {"=", "<"}:
-            return _COUNTROWS_ZERO_MSG
+            rewrite = "ISEMPTY(t)" if binary.op == "=" else "NOT(ISEMPTY(t))"
+            return _COUNTROWS_ZERO_MSG.format(op=binary.op, rewrite=rewrite)
     return None
 
 

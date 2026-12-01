@@ -1452,3 +1452,13 @@ def test_iterator_add_identity_family_and_minus_zero():
     assert flag("SUMX('T', [a] - 0)") is not None
     assert flag("SUMX('T', 0 - [a])") is None  # negation, not identity
     assert flag("SUMX('T', [a] + 1)") is None
+
+
+def test_countrows_zero_message_is_shape_aware():
+    flag = antipattern.countrows_zero
+    eq = flag("COUNTROWS('T') = 0") or ""
+    ne = flag("COUNTROWS('T') <> 0") or ""
+    gt = flag("COUNTROWS('T') > 0") or ""
+    assert "= 0" in eq and "ISEMPTY(t)" in eq
+    assert "<> 0" in ne and "NOT(ISEMPTY(t))" in ne
+    assert "> 0" in gt and "NOT(ISEMPTY(t))" in gt

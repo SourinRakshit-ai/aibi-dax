@@ -92,7 +92,7 @@ Counting rows to test for emptiness works but buries the intent:
 
 ```
 $ dxa lint "FILTER('Sales', COUNTROWS('Returns') = 0)"
-- COUNTROWS(t) = 0 is ISEMPTY(t) — one call states the emptiness test directly (<> 0 and > 0 become NOT(ISEMPTY(t))).
+- COUNTROWS(t) = 0 — ISEMPTY(t); one call states the emptiness test directly.
 ```
 
 `ISEMPTY` is the emptiness predicate:
