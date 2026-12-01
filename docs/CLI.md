@@ -124,7 +124,7 @@ when clean). `--rule NAME` runs one rule (function name) and may be
 repeated to run several — findings are the union; exit 2 with
 the rule list on stderr if any name is unknown. `--list-rules` prints the rule
 inventory with each rule's summary and exits 0; `--rule NAME` (repeatable)
-narrows that inventory to the selected rules, with the same unknown-name exit 2. `--list-rules --json`
+narrows that inventory to the selected rules and `--exclude-rule NAME` (repeatable) removes rules from it, with the same unknown-name exit 2. Exclusions win over selections, as they do on `lint`. `--list-rules --json`
 prints that inventory as `[{"name": …, "summary": …}]` for editor
 plugins and CI allow-lists. `--file PATH` reads the
 expression from a file instead, so a measure copied from a model keeps

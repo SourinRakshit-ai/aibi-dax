@@ -857,3 +857,19 @@ def test_list_rules_with_rule_filter(capsys):
 
     assert main(["lint", "--list-rules", "--rule", "nope"]) == 2
     assert "unknown rule" in capsys.readouterr().err
+
+
+def test_list_rules_honours_exclude_rule(capsys):
+    assert main(["lint", "--list-rules", "--exclude-rule", "raw_division"]) == 0
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert len(lines) == len(ALL_RULES) - 1
+    assert not any(line.startswith("raw_division") for line in lines)
+
+
+def test_list_rules_json_exclude_rule_and_unknown_names(capsys):
+    assert main(["lint", "--list-rules", "--json", "--exclude-rule", "raw_division"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert len(payload) == len(ALL_RULES) - 1
+    assert all(item["name"] != "raw_division" for item in payload)
+    assert main(["lint", "--list-rules", "--exclude-rule", "not_a_rule"]) == 2
+    assert "unknown rule not_a_rule" in capsys.readouterr().err

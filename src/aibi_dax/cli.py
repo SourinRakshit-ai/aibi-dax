@@ -421,7 +421,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "lint":
         if getattr(args, "list_rules", False):
-            inventory, code = _rules_for(getattr(args, "rule", None))
+            inventory, code = _rules_for(
+                getattr(args, "rule", None), getattr(args, "exclude_rule", None)
+            )
             if code:
                 return code
             shown = inventory if inventory is not None else ALL_RULES
