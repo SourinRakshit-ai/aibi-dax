@@ -2532,8 +2532,8 @@ def if_always_blank(expr: str) -> str | None:
 
 
 _SUMX_ADD_ZERO_MSG = (
-    "{name}(t, x +/- 0) is {plain}(t[x]) — adding or subtracting zero "
-    "per row is the row-loop form of a plain aggregate."
+    "{name}(t, x {op} 0) is {plain}(t[x]) — the zero is a no-op "
+    "per row; the plain aggregate does the same work."
 )
 
 
@@ -2560,7 +2560,9 @@ def sumx_add_zero(expr: str) -> str | None:
         zero_left = _numeric_literal(inner.left) == 0
         zero_right = _numeric_literal(inner.right) == 0
         if (inner.op == "+" and (zero_left or zero_right)) or (inner.op == "-" and zero_right):
-            return _SUMX_ADD_ZERO_MSG.format(name=name, plain=_PLAIN_AGGREGATE[name])
+            return _SUMX_ADD_ZERO_MSG.format(
+                name=name, plain=_PLAIN_AGGREGATE[name], op=inner.op
+            )
     return None
 
 

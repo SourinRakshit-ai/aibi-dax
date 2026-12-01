@@ -1462,3 +1462,9 @@ def test_countrows_zero_message_is_shape_aware():
     assert "= 0" in eq and "ISEMPTY(t)" in eq
     assert "<> 0" in ne and "NOT(ISEMPTY(t))" in ne
     assert "> 0" in gt and "NOT(ISEMPTY(t))" in gt
+
+
+def test_iterator_add_zero_message_names_operator():
+    msg = antipattern.sumx_add_zero("SUMX('T', [a] - 0)") or ""
+    assert "x - 0" in msg and "+/-" not in msg
+    assert "x + 0" in (antipattern.sumx_add_zero("SUMX('T', [a] + 0)") or "")
