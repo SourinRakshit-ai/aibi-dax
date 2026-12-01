@@ -1986,6 +1986,38 @@ def divide_by_one(expr: str) -> str | None:
     return None
 
 
+_DIVIDE_NEGATED_MSG = (
+    "DIVIDE(x, -1) is -x — a denominator of -1 is scalar negation, and "
+    "BLANK propagates through both forms."
+)
+_DIVIDE_NEGATED_ALT_MSG = (
+    "DIVIDE(x, -1, alt) is -x — the alternate result is unreachable when "
+    "the denominator is -1."
+)
+
+
+def divide_negated(expr: str) -> str | None:
+    """`DIVIDE(x, -1)` is `-x`, BLANK included.
+
+    AST-driven: a DIVIDE call whose second argument is the numeric
+    literal -1. The three-argument alternate form is also equivalent
+    because -1 never triggers the alternate. Other denominators and
+    the `x / -1` raw-division shape stay silent.
+    """
+    try:
+        tree = parse(expr)
+    except ParseError:
+        return None
+    for call in _walk_calls(tree):
+        if call.name.upper() != "DIVIDE" or len(call.args) < 2:
+            continue
+        if _numeric_literal(call.args[1]) == -1:
+            if len(call.args) >= 3:
+                return _DIVIDE_NEGATED_ALT_MSG
+            return _DIVIDE_NEGATED_MSG
+    return None
+
+
 _REPEATED_ROUND_MSG = (
     "{name}({name}(x, n), n) is {name}(x, n) — rounding twice to the "
     "same precision does nothing the first call didn't."
@@ -2338,7 +2370,7 @@ def negated_multiplication(expr: str) -> str | None:
 
     AST-driven: a `*` binary with a numeric literal -1 on either side.
     BLANK propagates through multiplication, so the rewrite holds for
-    every value. Division by -1 is rule 3's shape and stays silent.
+    every value. DIVIDE by -1 has its own rule and stays silent here.
     """
     try:
         tree = parse(expr)
@@ -2631,6 +2663,7 @@ ALL_RULES: list[Rule] = [
     countrows_false_filter,
     nested_negated_predicate,
     divide_by_one,
+    divide_negated,
     repeated_round,
     concatenate_two_args,
     empty_in,

@@ -597,3 +597,4 @@ Machine-checked by the test suite: every rule in the linter appears here.
 - `if_repeats_condition` — An IF whose else-branch repeats its condition has a constant result
 - `if_always_blank` — `IF(ISBLANK(x), x, BLANK())` and its NOT-mirror are always BLANK
 - `sumx_add_zero` — SUMX over `x + 0` is the same aggregate written as a row loop
+- `divide_negated` — `DIVIDE(x, -1)` is `-x`; BLANK propagates through both forms

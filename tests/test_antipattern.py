@@ -1476,3 +1476,16 @@ def test_literal_condition_message_names_surviving_branch():
     assert "yes branch (2)" in yes
     assert "else branch (3)" in no
     assert "1.0" not in yes
+
+
+def test_divide_negated_flags_negative_one_divisor():
+    msg = antipattern.divide_negated("DIVIDE([x], -1)") or ""
+    assert "-x" in msg and "BLANK" in msg
+    alt = antipattern.divide_negated("DIVIDE([x], -1, 0)") or ""
+    assert "unreachable" in alt
+
+
+def test_divide_negated_leaves_other_divisors_and_raw_division_alone():
+    assert antipattern.divide_negated("DIVIDE([x], 1)") is None
+    assert antipattern.divide_negated("DIVIDE([x], -2)") is None
+    assert antipattern.divide_negated("[x] / -1") is None
