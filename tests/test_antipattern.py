@@ -1513,8 +1513,8 @@ def test_zero_divisor_alternate_message_names_zero_not_one():
 
 def test_literal_condition_renders_non_literal_surviving_branch():
     col = antipattern.literal_condition("IF(1 <> 2, [a], [b])") or ""
-    qualified = antipattern.literal_condition("IF(1 = 2, 'T'[a], [b])") or ""
-    call = antipattern.literal_condition("IF(1 = 2, SUM('T'[a]), [b])") or ""
+    qualified = antipattern.literal_condition("IF(1 <> 2, 'T'[a], [b])") or ""
+    call = antipattern.literal_condition("IF(1 <> 2, SUM('T'[a]), [b])") or ""
     assert "([a])" in col and "the expression" not in col
     assert "('T'[a])" in qualified
     assert "(SUM('T'[a]))" in call
