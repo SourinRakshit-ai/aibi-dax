@@ -1826,7 +1826,7 @@ def duplicate_minmax(expr: str) -> str | None:
 
 
 _NOT_CONSTANT_MSG = (
-    "NOT({name}) is {value} — the operand is a constant."
+    "NOT({name}()) is {value}() — the operand is a constant."
 )
 
 

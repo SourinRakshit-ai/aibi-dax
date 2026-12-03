@@ -1545,3 +1545,10 @@ def test_not_comparison_leaves_other_shapes_alone():
 def test_not_comparison_handles_bang_spelling():
     msg = antipattern.not_comparison("!([x] > 1)") or ""
     assert "!(x > y) is x <= y" in msg.replace("[x]", "x").replace("1", "y")
+
+
+def test_not_constant_message_keeps_call_parentheses():
+    for name, value in (("TRUE", "FALSE"), ("FALSE", "TRUE"), ("BLANK", "TRUE")):
+        msg = antipattern.not_constant(f"NOT({name}())") or ""
+        assert f"NOT({name}()) is {value}()" in msg
+    assert "NOT(TRUE()) is FALSE()" in (antipattern.not_constant("!(TRUE())") or "")
