@@ -2677,9 +2677,10 @@ _NOT_COMPARISON_MSG = (
 def not_comparison(expr: str) -> str | None:
     """`NOT(x = y)` is `x <> y`, and likewise for all ordered comparisons.
 
-    AST-driven: a one-argument NOT call wrapping a comparison binary.
-    The `IN` operator and non-comparison arguments stay silent, as does
-    `NOT(NOT(x))` — rule 26 already covers double negation.
+    AST-driven: NOT parses as a prefix operator, so flag a NOT/! Unary
+    whose operand is a comparison binary. The `IN` operator and
+    non-comparison operands stay silent, as does `NOT(NOT(x))` — rule 26
+    already covers double negation.
     """
     try:
         tree = parse(expr)
