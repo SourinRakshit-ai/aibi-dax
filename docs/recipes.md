@@ -210,12 +210,12 @@ predicate. The rewrite keeps the same result for every value, BLANK
 included:
 
 ```
-$ dxa lint "NOT([Status] = "Closed")"
+$ dxa lint "NOT([Status] = [Closed])"
 - NOT(x = y) is x <> y — folding the negation into the comparison leaves one operator instead of a wrapper.
 ```
 
 ```
-$ dxa lint "[Status] <> "Closed""
+$ dxa lint "[Status] <> [Closed]"
 no findings
 ```
 
