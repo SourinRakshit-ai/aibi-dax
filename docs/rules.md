@@ -599,3 +599,4 @@ Machine-checked by the test suite: every rule in the linter appears here.
 - `sumx_add_zero` — SUMX over `x + 0` is the same aggregate written as a row loop
 - `divide_negated` — `DIVIDE(x, -1)` is `-x`; BLANK propagates through both forms
 - `abs_nonpositive` — `ABS(x) <= 0` is `x = 0`; the mirrored `0 >= ABS(x)` matches too
+- `not_comparison` — `NOT(x = y)` folds into the flipped comparison operator

@@ -1525,3 +1525,18 @@ def test_countrows_values_message_names_the_written_function():
     distinct = antipattern.countrows_values("COUNTROWS(DISTINCT('T'[c]))") or ""
     assert "COUNTROWS(VALUES(col))" in values
     assert "COUNTROWS(DISTINCT(col))" in distinct
+
+
+def test_not_comparison_flips_all_six_operators():
+    for op, flipped in (
+        ("=", "<>"), ("<>", "="), ("<", ">="),
+        (">", "<="), ("<=", ">"), (">=", "<"),
+    ):
+        msg = antipattern.not_comparison(f"NOT([x] {op} [y])") or ""
+        assert f"NOT(x {op} y) is x {flipped} y" in msg
+
+
+def test_not_comparison_leaves_other_shapes_alone():
+    assert antipattern.not_comparison("NOT([x])") is None
+    assert antipattern.not_comparison("NOT(NOT([x]))") is None
+    assert antipattern.not_comparison("NOT([x] IN {1, 2})") is None
