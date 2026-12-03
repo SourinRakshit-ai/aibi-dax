@@ -1561,6 +1561,34 @@ def identity_arithmetic(expr: str) -> str | None:
     return None
 
 
+def _node_text(node: Node) -> str:
+    """Render an AST subtree as readable DAX for finding messages."""
+    if isinstance(node, Literal):
+        return node.text
+    if isinstance(node, ColumnRef):
+        return f"[{node.name}]"
+    if isinstance(node, QualifiedColumn):
+        return f"{node.table}[{node.name}]"
+    if isinstance(node, TableRef):
+        return node.name
+    if isinstance(node, Ident):
+        return node.name
+    if isinstance(node, Call):
+        return f"{node.name}({', '.join(_node_text(arg) for arg in node.args)})"
+    if isinstance(node, Binary):
+        return f"{_node_text(node.left)} {node.op} {_node_text(node.right)}"
+    if isinstance(node, List):
+        return "{" + ", ".join(_node_text(item) for item in node.items) + "}"
+    if isinstance(node, Unary):
+        return f"{node.op}{_node_text(node.operand)}"
+    if isinstance(node, Var):
+        return (
+            f"VAR {node.name} = {_node_text(node.value)} "
+            f"RETURN {_node_text(node.body)}"
+        )
+    return str(node)
+
+
 def rule_summary(rule: Rule) -> str:
     """First sentence of a rule's docstring, for rule inventories."""
     text = " ".join((rule.__doc__ or "").strip().splitlines())
@@ -2125,7 +2153,7 @@ def literal_condition(expr: str) -> str | None:
         return _LITERAL_CONDITION_MSG.format(
             lhs=cond.left.text, op=cond.op, rhs=cond.right.text,
             branch="yes" if result else "else",
-            result=getattr(call.args[1 if result else 2], "text", "the expression"),
+            result=_node_text(call.args[1 if result else 2]),
         )
     return None
 
