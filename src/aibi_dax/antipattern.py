@@ -2669,7 +2669,7 @@ _FLIPPED_COMPARISON = {
     "=": "<>", "<>": "=", "<": ">=", ">": "<=", "<=": ">", ">=": "<",
 }
 _NOT_COMPARISON_MSG = (
-    "NOT(x {op} y) is x {flipped} y — folding the negation into the "
+    "{neg}(x {op} y) is x {flipped} y — folding the negation into the "
     "comparison leaves one operator instead of a wrapper."
 )
 
@@ -2685,13 +2685,14 @@ def not_comparison(expr: str) -> str | None:
         tree = parse(expr)
     except ParseError:
         return None
-    for call in _walk_calls(tree):
-        if call.name.upper() != "NOT" or len(call.args) != 1:
+    for unary in _walk_unaries(tree):
+        if unary.op.upper() not in {"NOT", "!"}:
             continue
-        inner = call.args[0]
+        inner = unary.operand
         if isinstance(inner, Binary) and inner.op in _FLIPPED_COMPARISON:
             return _NOT_COMPARISON_MSG.format(
-                op=inner.op, flipped=_FLIPPED_COMPARISON[inner.op]
+                neg="NOT" if unary.op.upper() == "NOT" else "!",
+                op=inner.op, flipped=_FLIPPED_COMPARISON[inner.op],
             )
     return None
 

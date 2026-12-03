@@ -1540,3 +1540,8 @@ def test_not_comparison_leaves_other_shapes_alone():
     assert antipattern.not_comparison("NOT([x])") is None
     assert antipattern.not_comparison("NOT(NOT([x]))") is None
     assert antipattern.not_comparison("NOT([x] IN {1, 2})") is None
+
+
+def test_not_comparison_handles_bang_spelling():
+    msg = antipattern.not_comparison("!([x] > 1)") or ""
+    assert "!(x > y) is x <= y" in msg.replace("[x]", "x").replace("1", "y")
