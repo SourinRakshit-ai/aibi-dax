@@ -2665,6 +2665,38 @@ def sumx_add_zero(expr: str) -> str | None:
     return None
 
 
+_FLIPPED_COMPARISON = {
+    "=": "<>", "<>": "=", "<": ">=", ">": "<=", "<=": ">", ">=": "<",
+}
+_NOT_COMPARISON_MSG = (
+    "{neg}(x {op} y) is x {flipped} y — folding the negation into the "
+    "comparison leaves one operator instead of a wrapper."
+)
+
+
+def not_comparison(expr: str) -> str | None:
+    """`NOT(x = y)` is `x <> y`, and likewise for all ordered comparisons.
+
+    AST-driven: a one-argument NOT call wrapping a comparison binary.
+    The `IN` operator and non-comparison arguments stay silent, as does
+    `NOT(NOT(x))` — rule 26 already covers double negation.
+    """
+    try:
+        tree = parse(expr)
+    except ParseError:
+        return None
+    for unary in _walk_unaries(tree):
+        if unary.op.upper() not in {"NOT", "!"}:
+            continue
+        inner = unary.operand
+        if isinstance(inner, Binary) and inner.op in _FLIPPED_COMPARISON:
+            return _NOT_COMPARISON_MSG.format(
+                neg="NOT" if unary.op.upper() == "NOT" else "!",
+                op=inner.op, flipped=_FLIPPED_COMPARISON[inner.op],
+            )
+    return None
+
+
 ALL_RULES: list[Rule] = [
     calculate_inside_iterator,
     too_many_ifs,
@@ -2744,4 +2776,5 @@ ALL_RULES: list[Rule] = [
     if_repeats_condition,
     if_always_blank,
     sumx_add_zero,
+    not_comparison,
 ]
