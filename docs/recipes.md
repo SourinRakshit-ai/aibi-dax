@@ -203,6 +203,34 @@ $ dxa lint "IF([Delta] = 0, 1, 0)"
 no findings
 ```
 
+## Fold negation into comparisons and count distinct values directly
+
+A NOT wrapper around a comparison is one operator away from a simpler
+predicate. The rewrite keeps the same result for every value, BLANK
+included:
+
+```
+$ dxa lint "NOT([Status] = "Closed")"
+- NOT(x = y) is x <> y — folding the negation into the comparison leaves one operator instead of a wrapper.
+```
+
+```
+$ dxa lint "[Status] <> "Closed""
+no findings
+```
+
+Counting a one-column DISTINCT table is a DISTINCTCOUNT with extra work:
+
+```
+$ dxa lint "COUNTROWS(DISTINCT('Sales'[CustomerKey]))"
+- COUNTROWS(DISTINCT(col)) over one column — DISTINCTCOUNT(col) returns the same count without materializing the distinct table.
+```
+
+```
+$ dxa lint "DISTINCTCOUNT('Sales'[CustomerKey])"
+no findings
+```
+
 ## Where to go next
 
 - [Anti-pattern rules](rules.md) — every rule, why it fires, and its
