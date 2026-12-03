@@ -6,6 +6,7 @@ from typing import Any
 
 from . import __version__
 from .antipattern import Rule, rule_summary
+from .model_io import Model
 
 REPO_URL = "https://github.com/SourinRakshit-ai/aibi-dax"
 
@@ -25,22 +26,43 @@ def _driver(rules: list[Rule]) -> dict[str, Any]:
     }
 
 
+def _measure_pointers(model: Model) -> dict[str, str]:
+    """Map measure keys to RFC 6901 pointers using array indices."""
+    out: dict[str, str] = {}
+    for table_index, table in enumerate(model.get("tables", [])):
+        table_name = str(table.get("name", "?"))
+        for measure_index, measure in enumerate(table.get("measures", [])):
+            key = f"{table_name}.{measure.get('name', '?')}"
+            out[key] = f"#/tables/{table_index}/measures/{measure_index}"
+    return out
+
+
 def build_model_sarif(
-    findings: list[tuple[str, str, str]], rules: list[Rule], path_hint: str
+    findings: list[tuple[str, str, str]],
+    rules: list[Rule],
+    path_hint: str,
+    model: Model | None = None,
 ) -> dict[str, Any]:
     """One-run SARIF 2.1.0 document for `dxa lint-model --sarif`.
 
     Each finding triple is (measure_key, rule, message). The
     `locations[].physicalLocation.artifactLocation.uri` for a result
     is the model path as given on the command line, with a JSON
-    Pointer fragment (`#/tables/<table>/measures/<name>`) into the
-    measure; names are RFC 6901 escaped (`~` → `~0`, `/` → `~1`).
-    When the model comes from stdin the uri is `-` to match the CLI.
+    Pointer fragment into the measure. When the model is supplied the
+    fragment uses array indices (`#/tables/0/measures/0`), which is
+    the only form that resolves against a JSON array. Without a model
+    the legacy name-based fragment is kept for callers that cannot
+    resolve indices. When the model comes from stdin the uri is `-`.
     """
+    pointers = _measure_pointers(model) if model is not None else {}
     results: list[dict[str, Any]] = []
     for key, rule_name, message in findings:
-        table, _sep, measure = key.partition(".")
-        fragment = f"#/tables/{_escape_pointer(table)}/measures/{_escape_pointer(measure)}"
+        fragment = pointers.get(key)
+        if fragment is None:
+            table, _sep, measure = key.partition(".")
+            fragment = (
+                f"#/tables/{_escape_pointer(table)}/measures/{_escape_pointer(measure)}"
+            )
         results.append(
             {
                 "ruleId": rule_name,

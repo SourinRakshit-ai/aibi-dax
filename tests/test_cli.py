@@ -783,7 +783,7 @@ def test_lint_model_sarif_emits_valid_document(tmp_path, capsys):
     assert "calculate_inside_iterator" in rule_ids
     assert rule_ids.count("calculate_inside_iterator") == 1
     loc = results[0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
-    assert loc.endswith("#/tables/Sales/measures/Iterator Calc")
+    assert loc.endswith("#/tables/0/measures/0")
 
 
 def test_lint_model_sarif_clean_model_exits_zero(tmp_path, capsys):
@@ -873,3 +873,24 @@ def test_list_rules_json_exclude_rule_and_unknown_names(capsys):
     assert all(item["name"] != "raw_division" for item in payload)
     assert main(["lint", "--list-rules", "--exclude-rule", "not_a_rule"]) == 2
     assert "unknown rule not_a_rule" in capsys.readouterr().err
+
+
+def test_lint_model_sarif_pointer_uses_array_indices(tmp_path, capsys):
+    body = (
+        '{"tables": [{"name": "Sales/2024", "measures": ['
+        '{"name": "A~B", "expression": "[x] / [y]"}'
+        ']}]}'
+    )
+    path = _write_model(tmp_path / "slash.json", body)
+    assert main(["lint-model", str(path), "--sarif"]) == 0
+    doc = json.loads(capsys.readouterr().out)
+    loc = doc["runs"][0]["results"][0]["locations"][0]["physicalLocation"]
+    assert loc["artifactLocation"]["uri"].endswith("#/tables/0/measures/0")
+
+
+def test_model_sarif_without_model_keeps_name_fragment():
+    from aibi_dax.sarif import build_model_sarif
+
+    doc = build_model_sarif([("T.M", "raw_division", "msg")], [], "model.json")
+    uri = doc["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+    assert uri == "model.json#/tables/T/measures/M"
