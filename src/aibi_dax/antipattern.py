@@ -1638,7 +1638,7 @@ _ZERO_DIVISOR_MSG = (
     "alternate result directly."
 )
 _ZERO_DIVISOR_ALT_MSG = (
-    "DIVIDE(x, 0, alt) always returns alt — one as a denominator is "
+    "DIVIDE(x, 0, alt) always returns alt — zero as a denominator is "
     "impossible here; write the alternate directly."
 )
 

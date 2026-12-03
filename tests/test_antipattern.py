@@ -1503,3 +1503,9 @@ def test_abs_nonpositive_leaves_strict_and_positive_bounds_alone():
     assert antipattern.abs_nonpositive("ABS([x]) >= 0") is None
     assert antipattern.abs_nonpositive("ABS([x]) <= 1") is None
     assert antipattern.abs_nonpositive("ABS([x]) = 0") is None
+
+
+def test_zero_divisor_alternate_message_names_zero_not_one():
+    msg = antipattern.zero_divisor("DIVIDE([x], 0, 5)") or ""
+    assert "zero as a denominator" in msg
+    assert "one as a denominator" not in msg
