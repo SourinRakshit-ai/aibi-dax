@@ -256,3 +256,9 @@ def test_benchmark_page_version_matches_package() -> None:
     match = re.search(r"aibi-dax (\d+\.\d+\.\d+)", text)
     assert match, "docs/performance.md has no version pin"
     assert match.group(1) == aibi_dax.__version__
+
+
+def test_lint_model_clean_output_is_documented() -> None:
+    text = DOC.read_text(encoding="utf-8")
+    assert "``` Prints nothing" not in text
+    assert "A clean model prints `model is clean` and exits 0" in text

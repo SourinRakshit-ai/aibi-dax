@@ -193,8 +193,10 @@ inventory narrows to the same set:
 ```
 $ dxa lint-model model.json --rule raw_division --sarif
 {"$schema": ..., "runs": [{"tool": {"driver": {"rules": [{"id": "raw_division", ...}]}}, "results": [...]}]}
-``` Prints nothing and exits 0 for a clean model.
-Findings exit 1 with `- ` lines per finding; `--json` prints the findings
+```
+
+A clean model prints `model is clean` and exits 0. Findings exit 1 with
+`- ` lines per finding; `--json` prints the findings
 map. Both model commands (`lint-model` and `rank`) share one loader, so
 a missing file, broken JSON or a non-object payload exits 2 with a
 single-line reason — `cannot read …`, `is not valid JSON: …`,
