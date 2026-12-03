@@ -262,3 +262,9 @@ def test_lint_model_clean_output_is_documented() -> None:
     text = DOC.read_text(encoding="utf-8")
     assert "``` Prints nothing" not in text
     assert "A clean model prints `model is clean` and exits 0" in text
+
+
+def test_sarif_pointer_docs_match_the_index_form() -> None:
+    section = DOC.read_text(encoding="utf-8").split("## `dxa lint-model", 1)[1]
+    assert "#/tables/0/measures/0" in section
+    assert "with array indices; callers without a model" in section
