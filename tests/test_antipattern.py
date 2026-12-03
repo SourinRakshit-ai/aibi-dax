@@ -1518,3 +1518,10 @@ def test_literal_condition_renders_non_literal_surviving_branch():
     assert "([a])" in col and "the expression" not in col
     assert "('T'[a])" in qualified
     assert "(SUM('T'[a]))" in call
+
+
+def test_countrows_values_message_names_the_written_function():
+    values = antipattern.countrows_values("COUNTROWS(VALUES('T'[c]))") or ""
+    distinct = antipattern.countrows_values("COUNTROWS(DISTINCT('T'[c]))") or ""
+    assert "COUNTROWS(VALUES(col))" in values
+    assert "COUNTROWS(DISTINCT(col))" in distinct

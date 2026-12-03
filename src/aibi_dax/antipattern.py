@@ -714,7 +714,7 @@ def nested_calculate(expr: str) -> str | None:
 
 
 _COUNTROWS_VALUES_MSG = (
-    "COUNTROWS(VALUES(col)) over one column — DISTINCTCOUNT(col) returns "
+    "COUNTROWS({fn}(col)) over one column — DISTINCTCOUNT(col) returns "
     "the same count without materializing the distinct table."
 )
 
@@ -742,7 +742,7 @@ def countrows_values(expr: str) -> str | None:
         if not isinstance(inner, Call) or inner.name.upper() not in _DISTINCT_ONE_ARG:
             continue
         if len(inner.args) == 1 and isinstance(inner.args[0], (ColumnRef, QualifiedColumn)):
-            return _COUNTROWS_VALUES_MSG
+            return _COUNTROWS_VALUES_MSG.format(fn=inner.name.upper())
     return None
 
 
