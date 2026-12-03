@@ -482,7 +482,10 @@ def main(argv: list[str] | None = None) -> int:
                 print("dxa: --sarif and --summary are mutually exclusive — pick one format", file=sys.stderr)
                 return 2
             print(json.dumps(build_model_sarif(
-                lint_model_findings(model, rules), (rules if rules is not None else ALL_RULES), args.model
+                lint_model_findings(model, rules),
+                (rules if rules is not None else ALL_RULES),
+                args.model,
+                model,
             )))
             return 0
         if getattr(args, "summary", False):

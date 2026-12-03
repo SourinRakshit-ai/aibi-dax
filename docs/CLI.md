@@ -177,7 +177,7 @@ matched case-insensitively. `--sarif` prints a SARIF 2.1.0 document
 with one result per finding, each carrying a `locations[]` entry:
 `physicalLocation.artifactLocation.uri` is the model path as passed
 to `--model` (`-` for stdin), followed by a JSON Pointer fragment
-into the measure — `model.json#/tables/Sales/measures/Iterator Calc`,
+into the measure — `model.json#/tables/0/measures/0`,
 with names escaped as RFC 6901 requires (`~` → `~0`, `/` → `~1`).
 Exit code is always 0 — findings live in the document; usage errors
 stay 2. `--sarif` is mutually exclusive with `--json` and `--summary`.

@@ -30,7 +30,7 @@ workflow installs a release, lints a measure file, and uploads the
 result. For a whole model, `dxa lint-model model.json --sarif` does
 the same with one `result` per finding, each carrying a `locations[]`
 JSON Pointer into the measure —
-`model.json#/tables/Sales/measures/Iterator Calc` — so the Security
+`model.json#/tables/0/measures/0` — so the Security
 tab groups findings back to the measure they came from:
 
 ```yaml
