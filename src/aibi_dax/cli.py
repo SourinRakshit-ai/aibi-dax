@@ -272,6 +272,24 @@ def _only_table(model: Model, name: str) -> Model:
     }
 
 
+def _table_names(model: Model) -> list[str]:
+    """String-valued table names, in model order."""
+    return [
+        table["name"] for table in model.get("tables", [])
+        if isinstance(table.get("name"), str)
+    ]
+
+
+def _select_table(model: Model, name: str) -> tuple[Model | None, int]:
+    """Filter to one table, or report an unknown name on stderr."""
+    selected = _only_table(model, name)
+    if not selected["tables"]:
+        names = ", ".join(_table_names(model)) or "(none)"
+        print(f"dxa: unknown table {name} — one of: {names}", file=sys.stderr)
+        return None, 2
+    return selected, 0
+
+
 def _rules_for(
     names: list[str] | None, excluded: list[str] | None = None
 ) -> tuple[list[Rule] | None, int]:
@@ -413,7 +431,11 @@ def main(argv: list[str] | None = None) -> int:
             return code
         only = getattr(args, "table", None)
         if only is not None:
-            model = _only_table(model, only)
+            selected, code = _select_table(model, only)
+            if code:
+                return code
+            assert selected is not None
+            model = selected
         rows = rank_measures(model, top=args.top, min_weight=getattr(args, "min_weight", None))
         if getattr(args, "json", False):
             print(json.dumps([{"table": t, "name": n, "weight": w} for t, n, w in rows]))
@@ -476,7 +498,11 @@ def main(argv: list[str] | None = None) -> int:
             return code
         only = getattr(args, "table", None)
         if only is not None:
-            model = _only_table(model, only)
+            selected, code = _select_table(model, only)
+            if code:
+                return code
+            assert selected is not None
+            model = selected
         if getattr(args, "sarif", False):
             if getattr(args, "json", False):
                 print("dxa: --sarif and --json are mutually exclusive — pick one format", file=sys.stderr)
