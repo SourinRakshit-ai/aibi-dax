@@ -112,7 +112,8 @@ $ dxa rank model.json --top 3
 
 `--min-weight 40` keeps only measures at or above that weight, which is
 the review question "what crosses the line"; `--top N` then applies to
-the filtered set. It composes with `--table` — which matches table
+the filtered set. `--top N` must be at least 1, as on `metrics`; a smaller
+value exits 2. It composes with `--table` — which matches table
 names case-insensitively — and `--json`. The model
 path may be `-` to read the dump from stdin.
 

@@ -894,3 +894,9 @@ def test_model_sarif_without_model_keeps_name_fragment():
     doc = build_model_sarif([("T.M", "raw_division", "msg")], [], "model.json")
     uri = doc["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
     assert uri == "model.json#/tables/T/measures/M"
+
+
+def test_rank_rejects_non_positive_top(model_path, capsys):
+    for top in (0, -1):
+        assert main(["rank", model_path, "--top", str(top)]) == 2
+        assert "--top must be at least 1" in capsys.readouterr().err

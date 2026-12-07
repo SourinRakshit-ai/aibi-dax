@@ -405,6 +405,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "rank":
+        if args.top < 1:
+            print("dxa: --top must be at least 1", file=sys.stderr)
+            return 2
         model, code = _model(args.model)
         if model is None:
             return code
