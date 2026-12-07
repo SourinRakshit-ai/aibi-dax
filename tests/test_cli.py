@@ -71,8 +71,8 @@ def test_rank_table_filter(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Other.Heavy" in out and "Sales" not in out
 
-    assert main(["rank", str(p2), "--table", "Nope"]) == 0
-    assert capsys.readouterr().out.strip() == ""
+    assert main(["rank", str(p2), "--table", "Nope"]) == 2
+    assert "unknown table Nope" in capsys.readouterr().err
 
 
 def test_lint_model_json_and_clean_exit(model_path, capsys, tmp_path):
@@ -96,8 +96,8 @@ def test_lint_model_table_filter(model_path, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Other.Worse:" in out and "Sales.Bad" not in out
 
-    assert main(["lint-model", str(p2), "--table", "Nope"]) == 0
-    assert "model is clean" in capsys.readouterr().out
+    assert main(["lint-model", str(p2), "--table", "Nope"]) == 2
+    assert "unknown table Nope" in capsys.readouterr().err
 
 
 def test_lint_model_rule_filter(model_path, capsys):
@@ -275,8 +275,8 @@ def test_lint_model_summary_respects_filters(model_path, capsys):
     assert main(["lint-model", model_path, "--summary", "--rule", "raw_division"]) == 0
     assert "model is clean" in capsys.readouterr().out
 
-    assert main(["lint-model", model_path, "--summary", "--table", "Nope"]) == 0
-    assert "model is clean" in capsys.readouterr().out
+    assert main(["lint-model", model_path, "--summary", "--table", "Nope"]) == 2
+    assert "unknown table Nope" in capsys.readouterr().err
 
 
 def test_lint_reads_a_multiline_measure_from_a_file(tmp_path, capsys):
@@ -644,8 +644,8 @@ def test_table_filter_never_selects_a_nameless_table(tmp_path, capsys):
     p.write_text(json.dumps(nameless), encoding="utf-8")
 
     for spelling in ("none", "None", "?", ""):
-        assert main(["rank", str(p), "--table", spelling]) == 0
-        assert capsys.readouterr().out.strip() == "", spelling
+        assert main(["rank", str(p), "--table", spelling]) == 2
+        assert "unknown table" in capsys.readouterr().err, spelling
 
     # unfiltered, the nameless table still ranks (rendered as "?")
     assert main(["rank", str(p), "--top", "1"]) == 0
@@ -811,9 +811,8 @@ def test_lint_model_sarif_table_filter_and_rule_filter(tmp_path, capsys):
     assert doc["runs"][0]["results"] == []
     rule_ids = [r["id"] for r in doc["runs"][0]["tool"]["driver"]["rules"]]
     assert rule_ids == ["raw_division"]
-    assert main(["lint-model", str(path), "--sarif", "--table", "CALENDAR"]) == 0
-    doc = json.loads(capsys.readouterr().out)
-    assert doc["runs"][0]["results"] == []
+    assert main(["lint-model", str(path), "--sarif", "--table", "CALENDAR"]) == 2
+    assert "unknown table CALENDAR" in capsys.readouterr().err
 
 
 def test_exclude_rule_filters_findings(capsys):
@@ -900,3 +899,11 @@ def test_rank_rejects_non_positive_top(model_path, capsys):
     for top in (0, -1):
         assert main(["rank", model_path, "--top", str(top)]) == 2
         assert "--top must be at least 1" in capsys.readouterr().err
+
+
+def test_unknown_table_is_rejected_by_rank_and_lint_model(model_path, capsys):
+    for command in ("rank", "lint-model"):
+        assert main([command, model_path, "--table", "nope"]) == 2
+        err = capsys.readouterr().err
+        assert "unknown table nope" in err
+        assert "Sales" in err

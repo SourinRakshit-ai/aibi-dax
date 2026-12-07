@@ -114,8 +114,9 @@ $ dxa rank model.json --top 3
 the review question "what crosses the line"; `--top N` then applies to
 the filtered set. `--top N` must be at least 1, as on `metrics`; a smaller
 value exits 2. It composes with `--table` — which matches table
-names case-insensitively — and `--json`. The model
-path may be `-` to read the dump from stdin.
+names case-insensitively — and `--json`. An unknown table name exits 2
+with the available names on stderr, so a typo never looks like an empty
+model. The path may be `-` to read the dump from stdin.
 
 ## `dxa lint "EXPR"`
 
@@ -173,7 +174,8 @@ EARLIER is superseded by VAR capture — flat and type-checkable.
 
 ## `dxa lint-model model.json`
 
-Groups findings by `table.measure`; `--table T` restricts to one table,
+Groups findings by `table.measure`; `--table T` restricts to one table
+(an unknown name exits 2 rather than reporting a false clean model),
 matched case-insensitively. `--sarif` prints a SARIF 2.1.0 document
 with one result per finding, each carrying a `locations[]` entry:
 `physicalLocation.artifactLocation.uri` is the model path as passed
