@@ -1552,3 +1552,14 @@ def test_not_constant_message_keeps_call_parentheses():
         msg = antipattern.not_constant(f"NOT({name}())") or ""
         assert f"NOT({name}()) is {value}()" in msg
     assert "NOT(TRUE()) is FALSE()" in (antipattern.not_constant("!(TRUE())") or "")
+
+
+def test_blank_addition_flags_both_operand_orders():
+    for expr in ("BLANK() + [x]", "[x] + BLANK()", "BLANK() + BLANK()"):
+        assert "additive identity" in (antipattern.blank_addition(expr) or "")
+
+
+def test_blank_addition_leaves_other_blank_arithmetic_alone():
+    assert antipattern.blank_addition("BLANK() - [x]") is None
+    assert antipattern.blank_addition("[x] * BLANK()") is None
+    assert antipattern.blank_addition("[x] + 0") is None
