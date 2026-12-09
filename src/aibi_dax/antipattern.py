@@ -2698,6 +2698,32 @@ def not_comparison(expr: str) -> str | None:
     return None
 
 
+_BLANK_ADDITION_MSG = (
+    "BLANK() + x is x — BLANK is the additive identity; write the other "
+    "expression directly."
+)
+
+
+def blank_addition(expr: str) -> str | None:
+    """`BLANK() + x` and `x + BLANK()` are `x`.
+
+    AST-driven: a `+` binary with a zero-argument BLANK() call on either
+    side. BLANK is the additive identity in DAX, including the
+    blank-plus-blank case. Subtraction from BLANK and multiplication by
+    BLANK are not identities and stay silent.
+    """
+    try:
+        tree = parse(expr)
+    except ParseError:
+        return None
+    for binary in _walk_binaries(tree):
+        if binary.op != "+":
+            continue
+        if _zero_arg_call(binary.left, "BLANK") or _zero_arg_call(binary.right, "BLANK"):
+            return _BLANK_ADDITION_MSG
+    return None
+
+
 ALL_RULES: list[Rule] = [
     calculate_inside_iterator,
     too_many_ifs,
@@ -2778,4 +2804,5 @@ ALL_RULES: list[Rule] = [
     if_always_blank,
     sumx_add_zero,
     not_comparison,
+    blank_addition,
 ]

@@ -143,7 +143,7 @@ Model dumps use the same JSON shape TMDL export produces (the shared
 schema of aibi-toolkit), so one file feeds both tools.
 
 <details>
-<summary>79 anti-pattern rules detected (click to expand)</summary>
+<summary>80 anti-pattern rules detected (click to expand)</summary>
 
 1. `CALCULATE` inside a row iterator (`SUMX`, `AVERAGEX`, …)
 2. Three or more nested `IF` calls (→ `SWITCH(TRUE(), …)`)
@@ -224,6 +224,7 @@ schema of aibi-toolkit), so one file feeds both tools.
 77. `DIVIDE(x, -1)` (→ `-x`)
 78. `ABS(x) <= 0` (→ `x = 0`)
 79. `NOT(x = y)` (→ `x <> y`)
+80. `BLANK() + x` (→ `x`)
 </details>
 
 ## What the weight measures
