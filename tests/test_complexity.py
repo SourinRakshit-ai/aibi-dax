@@ -44,3 +44,13 @@ def test_rank_measures_orders_and_limits():
     ranked = complexity.rank_measures(model, top=2)
     assert [name for _, name, _ in ranked] == ["hard", "mid"]
     assert all(w >= 0 for _, _, w in ranked)
+
+
+def test_iterator_count_is_case_insensitive():
+    from aibi_dax.complexity import report, weight
+
+    for expr in ("SUMX('T', [x])", "sumx('T', [x])", "SumX('T', [x])"):
+        stats = report(expr)
+        assert stats["iterators"] == 1, expr
+        assert weight(expr) == 34, expr
+    assert report("MAXX('T', [x]) + MAX('T', [x])")["iterators"] == 1

@@ -57,8 +57,8 @@ def report(expr: str) -> dict[str, int]:
         "functions": count_functions(expr),
         "depth": paren_depth(code),
         "iterators": sum(
-            1 for m in re.finditer(r"\b[A-Z]+X\s*\(", code)
-            if m.group(0).split()[0].rstrip("(").strip() in ITERATORS
+            1 for m in re.finditer(r"\b[A-Za-z]+X\s*\(", code, re.IGNORECASE)
+            if m.group(0).split()[0].rstrip("(").strip().upper() in ITERATORS
         ),
     }
 
