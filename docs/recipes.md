@@ -231,6 +231,50 @@ $ dxa lint "DISTINCTCOUNT('Sales'[CustomerKey])"
 no findings
 ```
 
+## Drop BLANK from additions, and judge iterators by weight not spelling
+
+BLANK is the additive identity in DAX. Adding it to a number changes
+nothing and costs a call:
+
+```
+$ dxa lint "BLANK() + [Revenue]"
+- BLANK() + x is x — BLANK is the additive identity; write the other expression directly.
+```
+
+```
+$ dxa lint "[Revenue]"
+no findings
+```
+
+The weight used for ranking counts iterators case-insensitively, because
+DAX function names are case-insensitive. The same iterator spelled in
+lower case gets the same weight:
+
+```
+$ dxa metrics "SUMX('T', [x])"
+tokens      6
+lines       1
+chars       14
+functions   1
+depth       1
+iterators   1
+weight      34
+```
+
+```
+$ dxa metrics "sumx('T', [x])"
+tokens      6
+lines       1
+chars       14
+functions   1
+depth       1
+iterators   1
+weight      34
+```
+
+The linter still reports the lower-case spelling as a style finding;
+weight and style are separate questions.
+
 ## Where to go next
 
 - [Anti-pattern rules](rules.md) — every rule, why it fires, and its

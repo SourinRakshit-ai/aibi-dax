@@ -126,21 +126,30 @@ def test_changelog_leads_with_the_current_version() -> None:
 RECIPES = Path("docs/recipes.md")
 
 
+def _argv_of(fence: list[str]) -> list[str]:
+    """Dispatch each replayed fence to the command it shows."""
+    expr = _expr_of(fence)
+    line = next(line for line in fence if line.lstrip().startswith("$"))
+    command = "metrics" if line.strip().startswith("$ dxa metrics") else "lint"
+    return [command, expr]
+
+
 def test_recipe_fences_replay(capsys: pytest.CaptureFixture[str]) -> None:
-    """Every `$ dxa lint` fence in recipes.md must match real CLI output.
+    """Every `$ dxa lint`/`dxa metrics` fence must match real CLI output.
 
     The cookbook's whole value is that its before/after pairs are true;
     a rule-message change that isn't reflected here fails here first.
     """
     text = RECIPES.read_text(encoding="utf-8")
     blocks = re.findall(r"```\n(.*?)```", text, re.DOTALL)
-    assert len(blocks) == 24, "twelve recipes, before and after each"
+    assert len(blocks) == 28, "thirteen recipes, 28 replayed fences"
     for block in blocks:
         fence = block.strip().splitlines()
-        expr = _expr_of(fence)
+        argv = _argv_of(fence)
+        expr = argv[-1]
         expected = [ln for ln in fence if not ln.lstrip().startswith("$")]
         want_exit = 1 if expected[0].startswith("- ") else 0
-        assert main(["lint", expr]) == want_exit, expr
+        assert main(argv) == want_exit, expr
         got = capsys.readouterr().out.strip().splitlines()
         assert got == expected, expr
 
