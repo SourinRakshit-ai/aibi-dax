@@ -279,3 +279,8 @@ def test_contributor_rule_link_matches_the_catalog() -> None:
     match = re.search(r"the \[(\d+) rules\]\(docs/rules\.md\)", readme)
     assert match, "contributor section has no rules link"
     assert int(match.group(1)) == len(ALL_RULES)
+
+
+def test_index_table_documents_both_rule_filters() -> None:
+    text = Path("docs/index.md").read_text(encoding="utf-8")
+    assert text.count("--exclude-rule") >= 2

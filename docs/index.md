@@ -20,9 +20,9 @@ Or install from the source tree: `pip install .`.
 |---|---|
 | `dxa metrics "EXPR"` | six complexity metrics plus a single weighted score (repeatable; `--file`; `--top N` keeps the N heaviest) |
 | `dxa rank model.json --top N` | the most complex measures of a model dump (`--min-weight W`; `-` = stdin) |
-| `dxa lint "EXPR"` | anti-pattern findings for one expression (`--rule`, `--list-rules [--json]`, `--file`, `--sarif`) |
+| `dxa lint "EXPR"` | anti-pattern findings for one expression (`--rule`, `--exclude-rule`, `--list-rules [--json]`, `--file`, `--sarif`) |
 | `dxa explain [RULE]` | full documentation for one anti-pattern rule; no argument lists them all (`--json`) |
-| `dxa lint-model model.json` | findings across every measure, grouped (`--table` any case, `--rule`, `--summary`, `--sarif`; `-` = stdin) |
+| `dxa lint-model model.json` | findings across every measure, grouped (`--table` any case, `--rule`, `--exclude-rule`, `--summary`, `--sarif`; `-` = stdin) |
 | `dxa parse "EXPR"` | the recursive-descent AST, human or `--json` (`--file`) |
 | `dxa --completions shell` | bash/zsh/fish tab-completion script, generated from the parser |
 
