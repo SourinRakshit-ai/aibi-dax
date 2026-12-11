@@ -907,3 +907,11 @@ def test_unknown_table_is_rejected_by_rank_and_lint_model(model_path, capsys):
         err = capsys.readouterr().err
         assert "unknown table nope" in err
         assert "Sales" in err
+
+
+def test_cli_reports_deep_nesting_as_input_error(capsys):
+    deep = "(" * 400 + "1" + ")" * 400
+    assert main(["parse", deep]) == 2
+    assert "nested too deeply" in capsys.readouterr().err
+    assert main(["lint", deep]) == 0
+    assert "no findings" in capsys.readouterr().out

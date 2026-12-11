@@ -394,3 +394,15 @@ def test_unary_minus_does_not_swallow_outer_operators() -> None:
     assert tree.op == "*"
     assert isinstance(tree.left, Unary)
     assert tree.left.op == "-"
+
+
+def test_deeply_nested_expressions_raise_parse_error_not_recursion_error():
+    import pytest
+
+    from aibi_dax.parser import ParseError, parse
+
+    with pytest.raises(ParseError, match="nested too deeply"):
+        parse("(" * 400 + "1" + ")" * 400)
+    with pytest.raises(ParseError, match="nested too deeply"):
+        parse("IF(1," * 400 + "1" + ",1)" * 400)
+    assert parse("(" * 20 + "1" + ")" * 20) is not None

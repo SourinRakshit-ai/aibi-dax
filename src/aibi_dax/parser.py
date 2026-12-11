@@ -301,4 +301,7 @@ def parse(expr: str) -> Node:
     problem = unterminated(expr)
     if problem is not None:
         raise ParseError(problem)
-    return _Parser(tokenize(expr)).parse()
+    try:
+        return _Parser(tokenize(expr)).parse()
+    except RecursionError:
+        raise ParseError("expression is nested too deeply to parse") from None
