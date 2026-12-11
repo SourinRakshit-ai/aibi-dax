@@ -1246,31 +1246,59 @@ _DUPLICATE_BOOLEAN_MSG = (
 )
 
 
+def _boolean_operands(node: Node, operator: str) -> list[Node]:
+    """Flatten a chain of one boolean operator into its operand list.
+
+    `a && b && a` parses as `(a && b) && a`; `AND(AND(a, b), a)` nests
+    the same way. Both flatten to `[a, b, a]` so a repeat anywhere in
+    the chain is visible. Other operators end the chain.
+    """
+    if isinstance(node, Binary) and node.op == operator:
+        return _boolean_operands(node.left, operator) + _boolean_operands(node.right, operator)
+    if isinstance(node, Call) and node.name.upper() == {"&&": "AND", "||": "OR"}.get(operator):
+        flat: list[Node] = []
+        for arg in node.args:
+            flat.extend(_boolean_operands(arg, operator))
+        return flat
+    return [node]
+
+
 def duplicate_boolean_operand(expr: str) -> str | None:
     """`c && c` is `c`; same for `||`, `AND(c, c)` and `OR(c, c)`.
 
-    AST-driven: an `AND(`/`OR(` call or `&&`/`||` binary with two
-    canonically equal operands. The signature is rule 29's (idents
-    fold case, numbers compare by value). Absorption by a constant
-    (`TRUE()`/`FALSE()`) is rule 38's territory and is not re-flagged
-    here; non-equal operands stay silent, as does unparseable text.
+    AST-driven: an `AND(`/`OR(` call or `&&`/`||` binary whose operand
+    chain holds two canonically equal operands. Same-operator chains
+    are flattened, so `a && b && a` and `AND(AND(a, b), a)` are flagged
+    too. The signature is rule 29's (idents fold case, numbers compare
+    by value). Absorption by a constant (`TRUE()`/`FALSE()`) is rule
+    38's territory and is not re-flagged here; mixed operators
+    (`a && b || a`) and non-equal operands stay silent, as does
+    unparseable text.
     """
     try:
         tree = parse(expr)
     except ParseError:
         return None
     for call in _walk_calls(tree):
-        if call.name.upper() not in {"AND", "OR"}:
+        name = call.name.upper()
+        if name not in {"AND", "OR"}:
             continue
+        operator = "&&" if name == "AND" else "||"
         seen: set[object] = set()
-        for arg in call.args:
-            signature = _canonical(arg)
+        for operand in _boolean_operands(call, operator):
+            signature = _canonical(operand)
             if signature in seen:
-                return _DUPLICATE_BOOLEAN_MSG.format(op=call.name.upper())
+                return _DUPLICATE_BOOLEAN_MSG.format(op=name)
             seen.add(signature)
     for binary in _walk_binaries(tree):
-        if binary.op in {"&&", "||"} and _canonical(binary.left) == _canonical(binary.right):
-            return _DUPLICATE_BOOLEAN_MSG.format(op=binary.op)
+        if binary.op not in {"&&", "||"}:
+            continue
+        seen = set()
+        for operand in _boolean_operands(binary, binary.op):
+            signature = _canonical(operand)
+            if signature in seen:
+                return _DUPLICATE_BOOLEAN_MSG.format(op=binary.op)
+            seen.add(signature)
     return None
 
 

@@ -1571,3 +1571,20 @@ def test_isblank_constant_reason_matches_the_argument_shape():
     assert "the argument is a literal" in literal
     assert "the argument is BLANK() itself" in blank
     assert "the argument is a literal" not in blank
+
+
+def test_duplicate_boolean_operand_flags_duplicates_in_longer_chains():
+    flag = antipattern.duplicate_boolean_operand
+    assert flag("[a] && [b] && [a]")
+    assert flag("[a] || [b] || [c] || [a]")
+    assert flag("AND(AND([a], [b]), [a])")
+    assert flag("OR([a], OR([b], [a]))")
+    assert flag("[a] && ([b] && [a])")
+
+
+def test_duplicate_boolean_operand_chain_exemptions():
+    flag = antipattern.duplicate_boolean_operand
+    assert flag("[a] && [b] && [c]") is None
+    assert flag("[a] && [b] || [a]") is None
+    assert flag("AND([a], [b])") is None
+    assert flag("[a] && [b] || [c] && [d]") is None
