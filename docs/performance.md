@@ -7,11 +7,13 @@ the numbers are produced.
 
 ## Corpus
 
-`examples/bench_rules.py` defines a 56-expression corpus covering every
-rule's positive and negative form — plain aggregates, division shapes,
-BLANK comparisons, IF/SWITCH stairs, iterators (nested and single-column),
-VAR blocks, ALL filters, IFERROR, EARLIER, and lowercase calls. The model
-benchmark instantiates the corpus four times as tables `T0..T3`.
+`examples/bench_rules.py` defines a 90-expression corpus in which every
+one of the 80 rules fires on at least one expression (a docs test pins
+that), alongside clean and near-miss forms — plain aggregates, division
+shapes, BLANK comparisons, IF/SWITCH stairs, iterators (nested and
+single-column), VAR blocks, ALL filters, IFERROR, EARLIER, and lowercase
+calls. The model benchmark instantiates the corpus four times as tables
+`T0..T3`.
 
 Reproduce with:
 
@@ -21,34 +23,37 @@ python examples/bench_rules.py
 
 ## Per-rule cost
 
-Mean time per expression per rule, 50 rounds over the corpus
-(macOS, CPython 3.12, aibi-dax 0.2.2):
+Mean time per expression per rule, best of five runs of 50 rounds over
+the corpus (macOS, CPython 3.13, aibi-dax 0.2.2 with all 80 rules). The
+table lists the original fourteen rules:
 
 | Rule                      | µs/expr |
 | ------------------------- | ------: |
-| `calculate_inside_iterator` |   2.4 |
 | `raw_division`              |   3.2 |
-| `lowercase_function`        |   1.9 |
-| `too_many_ifs`              |   1.7 |
-| `single_column_iterator`    |   1.7 |
+| `lowercase_function`        |   1.8 |
+| `single_column_iterator`    |   1.8 |
+| `calculate_inside_iterator` |   1.7 |
+| `switch_missing_default`    |   1.7 |
 | `concat_ampersand`          |   1.7 |
-| `bare_all_table`            |   1.7 |
-| `iferror_overuse`           |   1.7 |
-| `nested_iterators`          |   1.7 |
+| `nested_iterators`          |   1.6 |
+| `bare_all_table`            |   1.6 |
 | `blank_comparison`          |   1.6 |
-| `switch_missing_default`    |   1.5 |
-| `all_first_argument`        |   1.2 |
-| `earlier_var`               |   0.9 |
-| `values_with_hasonevalue`   |   0.4 |
+| `too_many_ifs`              |   1.6 |
+| `iferror_overuse`           |   1.6 |
+| `all_first_argument`        |   1.0 |
+| `earlier_var`               |   0.8 |
+| `values_with_hasonevalue`   |   0.3 |
 
 ## Pipeline cost
 
 | Stage            | Before memoization | Current |
 | ---------------- | -----------------: | ------: |
-| `lint_expression` |        202 µs/expr | 25 µs/expr |
-| `lint_model`      |       17.8 ms/model | 2.2 ms/model |
+| `lint_expression` |       2258 µs/expr | 134 µs/expr |
+| `lint_model`      |        807 ms/model | 48.5 ms/model |
 
-The ~8× gain comes from one change: `parse()` is memoized
+Measured with all 80 rules over the 90-expression corpus (the earlier
+figures, 202 → 25 µs and 17.8 → 2.2 ms, came from the original
+fourteen-rule engine). The ~17× gain comes from one change: `parse()` is memoized
 (`lru_cache`, 512 entries). Every AST-driven rule parses the expression
 it inspects, so without the cache one `lint_expression` call reparsed the
 same string once per rule. Trees are frozen dataclasses, so sharing them

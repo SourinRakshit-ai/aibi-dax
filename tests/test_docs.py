@@ -293,3 +293,30 @@ def test_contributor_rule_link_matches_the_catalog() -> None:
 def test_index_table_documents_both_rule_filters() -> None:
     text = Path("docs/index.md").read_text(encoding="utf-8")
     assert text.count("--exclude-rule") >= 2
+
+
+def _bench_corpus() -> list[str]:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("bench_rules", "examples/bench_rules.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return list(module.CORPUS)
+
+
+def test_bench_corpus_exercises_every_rule() -> None:
+    from aibi_dax.antipattern import ALL_RULES
+
+    corpus = _bench_corpus()
+    silent = [rule.__name__ for rule in ALL_RULES if not any(rule(expr) for expr in corpus)]
+    assert silent == [], f"rules with no corpus expression: {silent}"
+
+
+def test_performance_page_states_the_real_corpus_size() -> None:
+    import re
+
+    text = Path("docs/performance.md").read_text(encoding="utf-8")
+    match = re.search(r"(\d+)-expression corpus", text)
+    assert match, "docs/performance.md does not state the corpus size"
+    assert int(match.group(1)) == len(_bench_corpus())
