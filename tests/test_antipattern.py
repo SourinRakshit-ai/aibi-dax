@@ -1563,3 +1563,11 @@ def test_blank_addition_leaves_other_blank_arithmetic_alone():
     assert antipattern.blank_addition("BLANK() - [x]") is None
     assert antipattern.blank_addition("[x] * BLANK()") is None
     assert antipattern.blank_addition("[x] + 0") is None
+
+
+def test_isblank_constant_reason_matches_the_argument_shape():
+    literal = antipattern.isblank_constant("ISBLANK(1)") or ""
+    blank = antipattern.isblank_constant("ISBLANK(BLANK())") or ""
+    assert "the argument is a literal" in literal
+    assert "the argument is BLANK() itself" in blank
+    assert "the argument is a literal" not in blank

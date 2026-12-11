@@ -2267,7 +2267,7 @@ def redundant_distinct(expr: str) -> str | None:
 
 
 _ISBLANK_CONSTANT_MSG = (
-    "ISBLANK({arg}) is always {value} — the argument is a literal."
+    "ISBLANK({arg}) is always {value} — the argument is {reason}."
 )
 
 
@@ -2287,9 +2287,13 @@ def isblank_constant(expr: str) -> str | None:
             continue
         arg = call.args[0]
         if isinstance(arg, Literal):
-            return _ISBLANK_CONSTANT_MSG.format(arg=arg.text, value="FALSE")
+            return _ISBLANK_CONSTANT_MSG.format(
+                arg=arg.text, value="FALSE", reason="a literal"
+            )
         if _zero_arg_call(arg, "BLANK"):
-            return _ISBLANK_CONSTANT_MSG.format(arg="BLANK()", value="TRUE")
+            return _ISBLANK_CONSTANT_MSG.format(
+                arg="BLANK()", value="TRUE", reason="BLANK() itself"
+            )
     return None
 
 
