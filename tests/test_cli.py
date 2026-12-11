@@ -915,3 +915,36 @@ def test_cli_reports_deep_nesting_as_input_error(capsys):
     assert "nested too deeply" in capsys.readouterr().err
     assert main(["lint", deep]) == 0
     assert "no findings" in capsys.readouterr().out
+
+
+_BAD_SHAPES = {
+    "tables must be a list": {"tables": {"a": 1}},
+    "tables must be a list ": {"tables": None},
+    "tables[0] must be an object": {"tables": ["T"]},
+    "tables[0].measures must be a list": {"tables": [{"name": "T", "measures": None}]},
+    "tables[0].measures[0] must be an object": {"tables": [{"name": "T", "measures": ["x"]}]},
+}
+
+
+def test_malformed_model_shapes_exit_two_without_a_traceback(tmp_path, capsys):
+    for expected, obj in _BAD_SHAPES.items():
+        path = _write_model(tmp_path / "bad.json", json.dumps(obj))
+        for command in ("rank", "lint-model"):
+            assert main([command, str(path)]) == 2, (command, obj)
+            err = capsys.readouterr().err
+            assert "is not a model dump" in err and expected.strip() in err, (command, err)
+
+
+def test_malformed_stdin_model_shapes_exit_two(monkeypatch, capsys):
+    import io
+
+    monkeypatch.setattr("sys.stdin", io.StringIO('{"tables": ["T"]}'))
+    assert main(["lint-model", "-"]) == 2
+    assert "stdin is not a model dump: tables[0] must be an object" in capsys.readouterr().err
+
+
+def test_partial_models_still_load(tmp_path, capsys):
+    for obj in ({}, {"tables": []}, {"tables": [{"name": "T"}]}):
+        path = _write_model(tmp_path / "ok.json", json.dumps(obj))
+        assert main(["lint-model", str(path)]) == 0
+        capsys.readouterr()
