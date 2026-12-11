@@ -21,7 +21,7 @@ from .lint import (
     lint_model_findings,
     lint_model_summary,
 )
-from .model_io import Model, load_model
+from .model_io import Model, load_model, validate_model
 from .parser import Node, ParseError, parse
 from .sarif import build_model_sarif, build_sarif
 
@@ -237,10 +237,7 @@ def _model(path: str) -> tuple[Model | None, int]:
     source = "stdin" if path == "-" else path
     try:
         if path == "-":
-            data = json.loads(sys.stdin.read())
-            if not isinstance(data, dict):
-                raise TypeError("model dump must be a JSON object")
-            return data, 0
+            return validate_model(json.loads(sys.stdin.read())), 0
         return load_model(path), 0
     except OSError as exc:
         reason = exc.strerror or str(exc)

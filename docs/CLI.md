@@ -204,7 +204,8 @@ A clean model prints `model is clean` and exits 0. Findings exit 1 with
 map. Both model commands (`lint-model` and `rank`) share one loader, so
 a missing file, broken JSON or a non-object payload exits 2 with a
 single-line reason — `cannot read …`, `is not valid JSON: …`,
-`is not a model dump: …` — never a traceback. Passing `-` as the path
+`is not a model dump: …` (including nested shape errors such as
+`tables[0].measures must be a list`) — never a traceback. Passing `-` as the path
 reads the model JSON from stdin instead (`tmdlexport | dxa lint-model -`),
 and the same errors then name `stdin` rather than a path.
 
