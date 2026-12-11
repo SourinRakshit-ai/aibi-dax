@@ -268,3 +268,14 @@ def test_sarif_pointer_docs_match_the_index_form() -> None:
     section = DOC.read_text(encoding="utf-8").split("## `dxa lint-model", 1)[1]
     assert "#/tables/0/measures/0" in section
     assert "with array indices; callers without a model" in section
+
+
+def test_contributor_rule_link_matches_the_catalog() -> None:
+    import re
+
+    from aibi_dax.antipattern import ALL_RULES
+
+    readme = Path("README.md").read_text(encoding="utf-8")
+    match = re.search(r"the \[(\d+) rules\]\(docs/rules\.md\)", readme)
+    assert match, "contributor section has no rules link"
+    assert int(match.group(1)) == len(ALL_RULES)

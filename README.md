@@ -260,7 +260,7 @@ python3 -m pytest --cov=src/aibi_dax --cov-fail-under=95 -q   # coverage floor i
 ```
 
 The gates are documented in [CONTRIBUTING.md](CONTRIBUTING.md), the
-issue list and the [44 rules](docs/rules.md) live under the
+issue list and the [80 rules](docs/rules.md) live under the
 [docs site](https://sourinrakshit-ai.github.io/aibi-dax/), and the
 worked examples run as `examples/bench_rules.py` and friends.
 
