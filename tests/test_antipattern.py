@@ -1602,3 +1602,20 @@ def test_rankx_keeps_its_calculate_idiom_and_filter_rule_is_unchanged():
     assert antipattern.calculate_inside_iterator("RANKX(ALL('T'), CALCULATE([x]))") is None
     assert antipattern.filter_inside_aggregate("MEDIANX(FILTER('T', [a]), [b])") is None
     assert antipattern.filter_inside_aggregate("SUMX(FILTER('T', [a]), [b])")
+
+
+def test_duplicate_minmax_flags_repeats_through_nested_calls():
+    flag = antipattern.duplicate_minmax
+    assert "nested in MAX" in (flag("MAX([x], MAX([x], [y]))") or "")
+    assert "nested in MIN" in (flag("MIN([a], MIN([b], [a]))") or "")
+    assert flag("MAX(MAX([a], [b]), MAX([c], [a]))")
+    assert flag("MAX([x], MAX([y], MAX([z], [x])))")
+    assert "(x, x) returns x" in (flag("MAX([x], [x])") or "")
+
+
+def test_duplicate_minmax_chain_exemptions():
+    flag = antipattern.duplicate_minmax
+    assert flag("MAX([x], MAX([y], [z]))") is None
+    assert flag("MAX([x], MIN([x], [y]))") is None
+    assert flag("MAX([x], MAX([y]))") is None
+    assert flag("SUM(MAX([x], [y]))") is None
