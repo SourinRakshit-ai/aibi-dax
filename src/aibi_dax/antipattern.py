@@ -1832,14 +1832,28 @@ def trivial_var(expr: str) -> str | None:
 _DUPLICATE_MINMAX_MSG = (
     "{name}(x, x) returns x — the second argument is a duplicate."
 )
+_DUPLICATE_MINMAX_CHAIN_MSG = (
+    "{name} nested in {name} repeats an operand — the chain is idempotent "
+    "and associative, so write each operand once."
+)
+
+
+def _minmax_operands(node: Node, name: str) -> list[Node]:
+    """Flatten nested two-argument calls of one MIN/MAX into their operands."""
+    if isinstance(node, Call) and node.name.upper() == name and len(node.args) == 2:
+        return _minmax_operands(node.args[0], name) + _minmax_operands(node.args[1], name)
+    return [node]
 
 
 def duplicate_minmax(expr: str) -> str | None:
     """`MIN(x, x)` and `MAX(x, x)` are `x`, including for blanks.
 
     AST-driven: a two-argument MIN or MAX call whose arguments share a
-    canonical subtree signature. Calls with different arguments, and
-    more than two arguments, stay silent.
+    canonical subtree signature. MIN and MAX are idempotent and
+    associative, so nested calls of the same function are flattened and a
+    repeat anywhere in the chain (`MAX(x, MAX(x, y))`) is flagged with
+    its own message. Different arguments, mixed MIN/MAX nesting and more
+    than two arguments stay silent.
     """
     try:
         tree = parse(expr)
@@ -1851,6 +1865,12 @@ def duplicate_minmax(expr: str) -> str | None:
             continue
         if _canonical(call.args[0]) == _canonical(call.args[1]):
             return _DUPLICATE_MINMAX_MSG.format(name=name)
+        seen: set[object] = set()
+        for operand in _minmax_operands(call, name):
+            signature = _canonical(operand)
+            if signature in seen:
+                return _DUPLICATE_MINMAX_CHAIN_MSG.format(name=name)
+            seen.add(signature)
     return None
 
 
