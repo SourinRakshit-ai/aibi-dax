@@ -1588,3 +1588,17 @@ def test_duplicate_boolean_operand_chain_exemptions():
     assert flag("[a] && [b] || [a]") is None
     assert flag("AND([a], [b])") is None
     assert flag("[a] && [b] || [c] && [d]") is None
+
+
+def test_statistical_iterators_join_calculate_and_nesting_rules():
+    for name in ("PRODUCTX", "MEDIANX", "GEOMEANX", "PERCENTILEX.INC", "PERCENTILEX.EXC",
+                 "STDEVX.P", "STDEVX.S", "VARX.P", "VARX.S"):
+        expr = f"{name}('T', CALCULATE([x]))"
+        assert antipattern.calculate_inside_iterator(expr), name
+        assert antipattern.nested_iterators(f"SUMX('T', {name}('T', [x]))"), name
+
+
+def test_rankx_keeps_its_calculate_idiom_and_filter_rule_is_unchanged():
+    assert antipattern.calculate_inside_iterator("RANKX(ALL('T'), CALCULATE([x]))") is None
+    assert antipattern.filter_inside_aggregate("MEDIANX(FILTER('T', [a]), [b])") is None
+    assert antipattern.filter_inside_aggregate("SUMX(FILTER('T', [a]), [b])")

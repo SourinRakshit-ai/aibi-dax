@@ -8,12 +8,11 @@ from __future__ import annotations
 
 import re
 
+from .iterators import WEIGHTED_ITERATORS
 from .lexer import strip_comments, tokenize
 from .model_io import Measure, Model
 
-ITERATORS = (
-    "SUMX", "AVERAGEX", "MAXX", "MINX", "COUNTX", "COUNTAX", "CONCATENATEX", "RANKX", "PRODUCTX",
-)
+ITERATORS = WEIGHTED_ITERATORS
 
 
 def count_functions(expr: str) -> int:
@@ -63,7 +62,7 @@ def report(expr: str) -> dict[str, int]:
         "functions": count_functions(expr),
         "depth": paren_depth(code),
         "iterators": sum(
-            1 for m in re.finditer(r"\b[A-Za-z]+X\s*\(", code, re.IGNORECASE)
+            1 for m in re.finditer(r"\b[A-Za-z]+X(?:\.[A-Za-z]+)?\s*\(", code, re.IGNORECASE)
             if m.group(0).split()[0].rstrip("(").strip().upper() in ITERATORS
         ),
     }

@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterator
 
+from .iterators import CLASSIC_ITERATORS, ROW_ITERATORS
 from .parser import (
     Binary,
     Call,
@@ -27,9 +28,9 @@ from .parser import (
 )
 
 # Iterator functions whose row context makes CALCULATE placement dangerous.
-ITERATORS = {"SUMX", "AVERAGEX", "MAXX", "MINX", "COUNTX", "COUNTAX", "CONCATENATEX"}
+ITERATORS = ROW_ITERATORS
 
-IDENT_IT_RE = re.compile(r"\b([A-Z]+X)\s*\(")
+IDENT_IT_RE = re.compile(r"\b([A-Z]+X(?:\.[A-Z]+)?)\s*\(")
 
 Rule = Callable[[str], str | None]
 
@@ -672,7 +673,7 @@ def filter_inside_aggregate(expr: str) -> str | None:
         tree = parse(expr)
     except ParseError:
         return None
-    aggregates = ITERATORS | {"COUNTROWS"}
+    aggregates = CLASSIC_ITERATORS | {"COUNTROWS"}
     for call in _walk_calls(tree):
         if call.name.upper() not in aggregates or not call.args:
             continue
