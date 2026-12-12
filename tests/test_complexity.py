@@ -54,3 +54,14 @@ def test_iterator_count_is_case_insensitive():
         assert stats["iterators"] == 1, expr
         assert weight(expr) == 34, expr
     assert report("MAXX('T', [x]) + MAX('T', [x])")["iterators"] == 1
+
+
+def test_paren_depth_ignores_delimiters_inside_literals():
+    from aibi_dax.complexity import paren_depth, report
+
+    assert paren_depth('SUM("((((")') == 1
+    assert paren_depth("SUM('T (old)'[x])") == 1
+    assert paren_depth("SUM([a (b) c])") == 1
+    assert paren_depth('CONCATENATEX(T, "(" & [x] & ")", ",")') == 1
+    assert paren_depth("IF(a, SUM(b), MAX((1)))") == 3
+    assert report('SUM("((((")')["depth"] == 1

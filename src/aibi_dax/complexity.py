@@ -30,14 +30,20 @@ def count_functions(expr: str) -> int:
 
 
 def paren_depth(expr: str) -> int:
-    """Maximal nesting depth of parentheses, matching brackets ignored."""
+    """Maximal nesting depth of parentheses, matching brackets ignored.
+
+    Counts parenthesis tokens only, so delimiters inside string
+    literals, quoted table names and bracketed columns never add depth.
+    """
     depth = 0
     worst = 0
-    for ch in expr:
-        if ch == "(":
+    for tok in tokenize(expr):
+        if tok.kind != "symbol":
+            continue
+        if tok.value == "(":
             depth += 1
             worst = max(worst, depth)
-        elif ch == ")":
+        elif tok.value == ")":
             depth = max(0, depth - 1)
     return worst
 
