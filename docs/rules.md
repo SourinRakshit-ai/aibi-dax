@@ -9,7 +9,11 @@ here flags the pattern and the message names the preferred form.
 ### CALCULATE inside an iterator
 `SUMX('Sales', CALCULATE([Amount]))` — the iterator's row context shadows
 the filter context CALCULATE would use, so the result rarely matches
-intent. Hoist CALCULATE outside or pass explicit filters.
+intent. Hoist CALCULATE outside or pass explicit filters. The rule covers
+the aggregating X functions — SUMX, AVERAGEX, MAXX, MINX, COUNTX, COUNTAX,
+CONCATENATEX, PRODUCTX, MEDIANX, GEOMEANX, PERCENTILEX.INC/.EXC,
+STDEVX.P/.S and VARX.P/.S. RANKX is exempt: `RANKX(ALL(t), CALCULATE(...))`
+is the standard ranking idiom.
 
 ### EARLIER(...)
 Deprecated since `VAR` became the idiomatic way to capture an outer row.

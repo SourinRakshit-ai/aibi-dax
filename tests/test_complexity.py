@@ -65,3 +65,14 @@ def test_paren_depth_ignores_delimiters_inside_literals():
     assert paren_depth('CONCATENATEX(T, "(" & [x] & ")", ",")') == 1
     assert paren_depth("IF(a, SUM(b), MAX((1)))") == 3
     assert report('SUM("((((")')["depth"] == 1
+
+
+def test_weight_counts_statistical_and_dotted_iterators():
+    from aibi_dax.complexity import report
+    from aibi_dax.iterators import WEIGHTED_ITERATORS
+
+    for name in sorted(WEIGHTED_ITERATORS):
+        assert report(f"{name}('T', [x])")["iterators"] == 1, name
+    assert report("stdevx.s('T', [x])")["iterators"] == 1
+    assert report("STDEV.S([x])")["iterators"] == 0
+    assert report("SUMX('T', MEDIANX('T', [x]))")["iterators"] == 2
