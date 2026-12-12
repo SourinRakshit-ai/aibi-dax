@@ -948,3 +948,13 @@ def test_partial_models_still_load(tmp_path, capsys):
         path = _write_model(tmp_path / "ok.json", json.dumps(obj))
         assert main(["lint-model", str(path)]) == 0
         capsys.readouterr()
+
+
+def test_non_utf8_inputs_exit_two_with_one_line(tmp_path, capsys):
+    bad = tmp_path / "bad.bin"
+    bad.write_bytes(b"\xff\xfe\x00not utf8")
+    for argv in (["lint", "--file", str(bad)], ["rank", str(bad)], ["lint-model", str(bad)]):
+        assert main(argv) == 2, argv
+        err = capsys.readouterr().err
+        assert "is not valid UTF-8" in err and str(bad) in err, argv
+        assert "Traceback" not in err

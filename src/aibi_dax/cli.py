@@ -158,11 +158,17 @@ def _read_file(path: str) -> tuple[str | None, int]:
         except OSError as exc:
             print(f"dxa: cannot read stdin: {exc.strerror or exc}", file=sys.stderr)
             return None, 2
+        except UnicodeDecodeError as exc:
+            print(f"dxa: stdin is not valid UTF-8: {exc}", file=sys.stderr)
+            return None, 2
     try:
         return Path(path).read_text(encoding="utf-8"), 0
     except OSError as exc:
         reason = exc.strerror or str(exc)
         print(f"dxa: cannot read {path}: {reason}", file=sys.stderr)
+        return None, 2
+    except UnicodeDecodeError as exc:
+        print(f"dxa: {path} is not valid UTF-8: {exc}", file=sys.stderr)
         return None, 2
 
 
@@ -245,6 +251,9 @@ def _model(path: str) -> tuple[Model | None, int]:
         return None, 2
     except json.JSONDecodeError as exc:
         print(f"dxa: {source} is not valid JSON: {exc}", file=sys.stderr)
+        return None, 2
+    except UnicodeDecodeError as exc:
+        print(f"dxa: {source} is not valid UTF-8: {exc}", file=sys.stderr)
         return None, 2
     except TypeError as exc:
         print(f"dxa: {source} is not a model dump: {exc}", file=sys.stderr)
