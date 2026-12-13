@@ -320,3 +320,18 @@ def test_performance_page_states_the_real_corpus_size() -> None:
     match = re.search(r"(\d+)-expression corpus", text)
     assert match, "docs/performance.md does not state the corpus size"
     assert int(match.group(1)) == len(_bench_corpus())
+
+
+def test_architecture_page_describes_every_module() -> None:
+    page = Path("docs/architecture.md").read_text(encoding="utf-8")
+    modules = sorted(
+        path.stem for path in Path("src/aibi_dax").glob("*.py") if path.stem != "__init__"
+    )
+    missing = [name for name in modules if f"| `{name}` |" not in page]
+    assert missing == [], f"modules missing from docs/architecture.md: {missing}"
+    described = set(re.findall(r"^\| `(\w+)` \|", page, re.MULTILINE))
+    assert described <= set(modules), described - set(modules)
+
+
+def test_architecture_page_is_in_the_nav() -> None:
+    assert "architecture.md" in Path("mkdocs.yml").read_text(encoding="utf-8")

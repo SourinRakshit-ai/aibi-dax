@@ -15,5 +15,6 @@ nav:
   - Anti-pattern rules: rules.md
   - Performance: performance.md
   - CI integration: ci.md
+  - Architecture: architecture.md
 
 strict: true

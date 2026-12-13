@@ -24,6 +24,8 @@ A change that only passes when chained with `&&` has not passed.
 
 ## What belongs here
 
+New to the source tree? Start with the [architecture page](https://sourinrakshit-ai.github.io/aibi-dax/architecture/): the pipeline, one line per module and the new-rule checklist.
+
 - **New anti-pattern rules** — an AST-driven check in
   `src/aibi_dax/antipattern.py`, registered in `ALL_RULES`, with tests
   covering the flagged and clean forms, a docs entry in
