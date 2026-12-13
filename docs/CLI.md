@@ -172,6 +172,29 @@ earlier_var
 EARLIER is superseded by VAR capture — flat and type-checkable.
 ```
 
+## Project configuration
+
+A project can set default excluded rules once instead of repeating
+`--exclude-rule` in every CI step and editor task. Put them in `.dxa.toml`:
+
+```toml
+exclude_rules = ["lowercase_function", "too_many_ifs"]
+```
+
+or in `pyproject.toml`:
+
+```toml
+[tool.dxa]
+exclude_rules = ["lowercase_function"]
+```
+
+The file is found by walking up from the working directory; in one directory
+`.dxa.toml` wins over `pyproject.toml`, and the first directory with a
+configuration decides. It applies to `dxa lint`, `dxa lint-model` and
+`dxa lint --list-rules`. A rule you name with `--rule` still runs, and
+`--no-config` ignores the file. An unknown rule name in the file exits 2 and
+names the file; so does malformed TOML.
+
 ## `dxa lint-model model.json`
 
 Groups findings by `table.measure`; `--table T` restricts to one table

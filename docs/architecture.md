@@ -20,6 +20,7 @@ expression text ──► lexer ──► parser ──► antipattern rules ─
 | `antipattern` | One function per rule (`ALL_RULES` is the ordered catalog). A rule takes an expression string and returns a message or `None`. |
 | `lint` | Runs rules over one expression or a whole model dump, after blanking comments. |
 | `complexity` | Token, function, depth and iterator counts, plus the composite weight used by `metrics` and `rank`. |
+| `config` | Finds `.dxa.toml` or `[tool.dxa]` in `pyproject.toml` and returns the project's default excluded rules. |
 | `model_io` | Loads and shape-checks model JSON dumps, enumerates measures. |
 | `sarif` | Builds SARIF 2.1.0 documents for `lint --sarif` and `lint-model --sarif`. |
 | `completions` | Generates bash, zsh and fish completion scripts from the argparse parser. |
