@@ -1634,3 +1634,19 @@ def test_divide_blank_alternate_silent_shapes():
     assert flag("DIVIDE([a], 0, BLANK())") is None
     assert flag("DIVIDE([a], 1, BLANK())") is None
     assert flag("DIVIDE([a], -1, BLANK())") is None
+
+
+def test_switch_true_single_case_flags_both_arities():
+    flag = antipattern.switch_true_single_case
+    assert "IF(cond, a, b)" in (flag("SWITCH(TRUE(), [x] > 0, 1, 0)") or "")
+    assert flag("SWITCH(TRUE(), ISBLANK([x]), 1)")
+    assert flag("switch(true(), [a] && [b], 1, 2)")
+
+
+def test_switch_true_single_case_silent_shapes():
+    flag = antipattern.switch_true_single_case
+    assert flag("SWITCH(TRUE(), [x] > 0, 1, [x] < 0, -1, 0)") is None
+    assert flag("SWITCH([x], 1, 2, 3)") is None
+    assert flag("SWITCH(TRUE(), TRUE(), 1, 2)") is None
+    assert flag("SWITCH(TRUE(), 1, 2, 3)") is None
+    assert flag("SWITCH(TRUE())") is None

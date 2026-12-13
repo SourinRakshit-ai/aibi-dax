@@ -107,6 +107,7 @@ CORPUS = [
     "NOT([x] = [y])",
     "BLANK() + [x]",
     "DIVIDE([a], [b], BLANK())",
+    "SWITCH(TRUE(), [x] > 0, 1, 0)",
 ]
 
 MODEL = {

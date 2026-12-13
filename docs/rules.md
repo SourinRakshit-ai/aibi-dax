@@ -606,3 +606,4 @@ Machine-checked by the test suite: every rule in the linter appears here.
 - `not_comparison` — `NOT(x = y)` folds into the flipped comparison operator
 - `blank_addition` — `BLANK() + x` is `x`; BLANK is the additive identity
 - `divide_blank_alternate` — `DIVIDE(x, y, BLANK())` is `DIVIDE(x, y)`; BLANK is the default alternate
+- `switch_true_single_case` — `SWITCH(TRUE(), cond, a, b)` with one case is `IF(cond, a, b)`

@@ -2806,6 +2806,36 @@ def divide_blank_alternate(expr: str) -> str | None:
     return None
 
 
+_SWITCH_TRUE_SINGLE_CASE_MSG = (
+    "SWITCH(TRUE(), cond, a, b) with one case is IF(cond, a, b) — the "
+    "SWITCH adds a comparison and no branches."
+)
+
+
+def switch_true_single_case(expr: str) -> str | None:
+    """`SWITCH(TRUE(), cond, a, b)` with a single case is `IF(cond, a, b)`.
+
+    AST-driven: SWITCH whose value is a zero-argument TRUE() call and
+    that has exactly one case (three or four arguments). A literal or
+    TRUE()/FALSE() condition is left to the constant-condition rules, and
+    two or more cases, or a non-TRUE() value, stay silent.
+    """
+    try:
+        tree = parse(expr)
+    except ParseError:
+        return None
+    for call in _walk_calls(tree):
+        if call.name.upper() != "SWITCH" or len(call.args) not in {3, 4}:
+            continue
+        if not _zero_arg_call(call.args[0], "TRUE"):
+            continue
+        cond = call.args[1]
+        if isinstance(cond, Literal) or _zero_arg_call(cond, "TRUE") or _zero_arg_call(cond, "FALSE"):
+            continue
+        return _SWITCH_TRUE_SINGLE_CASE_MSG
+    return None
+
+
 ALL_RULES: list[Rule] = [
     calculate_inside_iterator,
     too_many_ifs,
@@ -2888,4 +2918,5 @@ ALL_RULES: list[Rule] = [
     not_comparison,
     blank_addition,
     divide_blank_alternate,
+    switch_true_single_case,
 ]

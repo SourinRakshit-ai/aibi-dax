@@ -7,8 +7,8 @@ the numbers are produced.
 
 ## Corpus
 
-`examples/bench_rules.py` defines a 91-expression corpus in which every
-one of the 81 rules fires on at least one expression (a docs test pins
+`examples/bench_rules.py` defines a 92-expression corpus in which every
+one of the 82 rules fires on at least one expression (a docs test pins
 that), alongside clean and near-miss forms — plain aggregates, division
 shapes, BLANK comparisons, IF/SWITCH stairs, iterators (nested and
 single-column), VAR blocks, ALL filters, IFERROR, EARLIER, and lowercase
