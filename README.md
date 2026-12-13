@@ -143,7 +143,7 @@ Model dumps use the same JSON shape TMDL export produces (the shared
 schema of aibi-toolkit), so one file feeds both tools.
 
 <details>
-<summary>80 anti-pattern rules detected (click to expand)</summary>
+<summary>81 anti-pattern rules detected (click to expand)</summary>
 
 1. `CALCULATE` inside a row iterator (`SUMX`, `AVERAGEX`, …)
 2. Three or more nested `IF` calls (→ `SWITCH(TRUE(), …)`)
@@ -225,6 +225,7 @@ schema of aibi-toolkit), so one file feeds both tools.
 78. `ABS(x) <= 0` (→ `x = 0`)
 79. `NOT(x = y)` (→ `x <> y`)
 80. `BLANK() + x` (→ `x`)
+81. `DIVIDE(x, y, BLANK())` (→ `DIVIDE(x, y)`)
 </details>
 
 ## What the weight measures
@@ -260,7 +261,7 @@ python3 -m pytest --cov=src/aibi_dax --cov-fail-under=95 -q   # coverage floor i
 ```
 
 The gates are documented in [CONTRIBUTING.md](CONTRIBUTING.md), the
-issue list and the [80 rules](docs/rules.md) live under the
+issue list and the [81 rules](docs/rules.md) live under the
 [docs site](https://sourinrakshit-ai.github.io/aibi-dax/), and the
 worked examples run as `examples/bench_rules.py` and friends.
 

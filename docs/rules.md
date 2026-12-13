@@ -605,3 +605,4 @@ Machine-checked by the test suite: every rule in the linter appears here.
 - `abs_nonpositive` — `ABS(x) <= 0` is `x = 0`; the mirrored `0 >= ABS(x)` matches too
 - `not_comparison` — `NOT(x = y)` folds into the flipped comparison operator
 - `blank_addition` — `BLANK() + x` is `x`; BLANK is the additive identity
+- `divide_blank_alternate` — `DIVIDE(x, y, BLANK())` is `DIVIDE(x, y)`; BLANK is the default alternate

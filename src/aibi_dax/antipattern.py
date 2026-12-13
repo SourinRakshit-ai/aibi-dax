@@ -2777,6 +2777,35 @@ def blank_addition(expr: str) -> str | None:
     return None
 
 
+_DIVIDE_BLANK_ALTERNATE_MSG = (
+    "DIVIDE(x, y, BLANK()) is DIVIDE(x, y) — BLANK is already the default "
+    "alternate result; drop the third argument."
+)
+
+
+def divide_blank_alternate(expr: str) -> str | None:
+    """`DIVIDE(x, y, BLANK())` is `DIVIDE(x, y)`.
+
+    AST-driven: a three-argument DIVIDE whose third argument is a
+    zero-argument BLANK() call. A denominator that is the literal 0, 1 or
+    -1 is left to `zero_divisor`, `divide_by_one` and `divide_negated`,
+    which already explain those shapes.
+    """
+    try:
+        tree = parse(expr)
+    except ParseError:
+        return None
+    for call in _walk_calls(tree):
+        if call.name.upper() != "DIVIDE" or len(call.args) != 3:
+            continue
+        if not _zero_arg_call(call.args[2], "BLANK"):
+            continue
+        if _numeric_literal(call.args[1]) in {0, 1, -1}:
+            continue
+        return _DIVIDE_BLANK_ALTERNATE_MSG
+    return None
+
+
 ALL_RULES: list[Rule] = [
     calculate_inside_iterator,
     too_many_ifs,
@@ -2858,4 +2887,5 @@ ALL_RULES: list[Rule] = [
     sumx_add_zero,
     not_comparison,
     blank_addition,
+    divide_blank_alternate,
 ]

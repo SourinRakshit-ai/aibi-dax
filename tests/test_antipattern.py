@@ -1619,3 +1619,18 @@ def test_duplicate_minmax_chain_exemptions():
     assert flag("MAX([x], MIN([x], [y]))") is None
     assert flag("MAX([x], MAX([y]))") is None
     assert flag("SUM(MAX([x], [y]))") is None
+
+
+def test_divide_blank_alternate_flags_the_default_alternate():
+    msg = antipattern.divide_blank_alternate("DIVIDE([a], [b], BLANK())") or ""
+    assert "DIVIDE(x, y)" in msg
+    assert antipattern.divide_blank_alternate("divide([a], [b], blank())")
+
+
+def test_divide_blank_alternate_silent_shapes():
+    flag = antipattern.divide_blank_alternate
+    assert flag("DIVIDE([a], [b])") is None
+    assert flag("DIVIDE([a], [b], 0)") is None
+    assert flag("DIVIDE([a], 0, BLANK())") is None
+    assert flag("DIVIDE([a], 1, BLANK())") is None
+    assert flag("DIVIDE([a], -1, BLANK())") is None
