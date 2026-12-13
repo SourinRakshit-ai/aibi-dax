@@ -7,7 +7,7 @@ import json
 import sys
 from dataclasses import asdict, fields, is_dataclass
 from pathlib import Path
-from typing import TypeGuard
+from typing import Any, TypeGuard
 
 from . import __version__
 from .antipattern import ALL_RULES, Rule, rule_summary
@@ -130,6 +130,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--sarif", action="store_true", help="emit SARIF 2.1.0 per finding (exit 0)"
     )
     p_lint_model.add_argument("--table", help="restrict findings to one table")
+    p_lint_model.add_argument("--measure", help="restrict findings to one measure (any case)")
     p_lint_model.add_argument("--rule", action="append", metavar="NAME",
                               help="run only this rule (function name; repeatable)")
     p_lint_model.add_argument("--exclude-rule", action="append", metavar="NAME",
@@ -294,6 +295,34 @@ def _select_table(model: Model, name: str) -> tuple[Model | None, int]:
         print(f"dxa: unknown table {name} — one of: {names}", file=sys.stderr)
         return None, 2
     return selected, 0
+
+
+def _select_measure(model: Model, name: str) -> tuple[Model | None, int]:
+    """Keep only measures called `name` (case-insensitive), or exit 2.
+
+    Tables with no matching measure are dropped, so findings and the
+    `model is clean` verdict describe just the selected measure.
+    """
+    wanted = name.lower()
+    tables: list[dict[str, Any]] = []
+    for table in model.get("tables", []):
+        kept = [
+            measure for measure in table.get("measures", [])
+            if isinstance(measure.get("name"), str) and measure["name"].lower() == wanted
+        ]
+        if kept:
+            tables.append({**table, "measures": kept})
+    if not tables:
+        available = sorted(
+            {m["name"] for t in model.get("tables", []) for m in t.get("measures", [])
+             if isinstance(m.get("name"), str)}
+        )
+        print(
+            f"dxa: unknown measure {name} — one of: {', '.join(available) or '(none)'}",
+            file=sys.stderr,
+        )
+        return None, 2
+    return {"tables": tables}, 0
 
 
 def _rules_for(
@@ -502,9 +531,17 @@ def main(argv: list[str] | None = None) -> int:
         model, code = _model(args.model)
         if model is None:
             return code
+        original = model
         only = getattr(args, "table", None)
         if only is not None:
             selected, code = _select_table(model, only)
+            if code:
+                return code
+            assert selected is not None
+            model = selected
+        measure_name = getattr(args, "measure", None)
+        if measure_name is not None:
+            selected, code = _select_measure(model, measure_name)
             if code:
                 return code
             assert selected is not None
@@ -520,7 +557,7 @@ def main(argv: list[str] | None = None) -> int:
                 lint_model_findings(model, rules),
                 (rules if rules is not None else ALL_RULES),
                 args.model,
-                model,
+                original,
             )))
             return 0
         if getattr(args, "summary", False):

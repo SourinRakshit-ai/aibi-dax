@@ -958,3 +958,46 @@ def test_non_utf8_inputs_exit_two_with_one_line(tmp_path, capsys):
         err = capsys.readouterr().err
         assert "is not valid UTF-8" in err and str(bad) in err, argv
         assert "Traceback" not in err
+
+
+_TWO_TABLES = json.dumps({"tables": [
+    {"name": "A", "measures": [{"name": "X", "expression": "SUM([a])"}]},
+    {"name": "B", "measures": [
+        {"name": "Y", "expression": "SUM([a])"},
+        {"name": "Z", "expression": "[x] / [y]"},
+    ]},
+]})
+
+
+def test_model_sarif_pointers_survive_table_and_measure_filters(tmp_path, capsys):
+    path = _write_model(tmp_path / "two.json", _TWO_TABLES)
+    data = json.loads(_TWO_TABLES)
+    for extra in (["--table", "B"], ["--measure", "z"], ["--table", "b", "--measure", "Z"]):
+        assert main(["lint-model", str(path), "--sarif", *extra]) == 0
+        doc = json.loads(capsys.readouterr().out)
+        uri = doc["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+        pointer = uri.split("#", 1)[1].strip("/").split("/")
+        node = data
+        for part in pointer:
+            node = node[int(part)] if isinstance(node, list) else node[part]
+        assert node["name"] == "Z", (extra, uri)
+
+
+def test_lint_model_measure_filter(tmp_path, capsys):
+    path = _write_model(tmp_path / "two.json", _TWO_TABLES)
+    assert main(["lint-model", str(path), "--measure", "z"]) == 1
+    out = capsys.readouterr().out
+    assert "B.Z:" in out and "B.Y" not in out
+    assert main(["lint-model", str(path), "--measure", "Y"]) == 0
+    assert "model is clean" in capsys.readouterr().out
+    assert main(["lint-model", str(path), "--measure", "z", "--summary", "--json"]) == 1
+    assert json.loads(capsys.readouterr().out) == {"raw_division": 1}
+
+
+def test_lint_model_measure_filter_rejects_unknown_names(tmp_path, capsys):
+    path = _write_model(tmp_path / "two.json", _TWO_TABLES)
+    assert main(["lint-model", str(path), "--measure", "nope"]) == 2
+    err = capsys.readouterr().err
+    assert "unknown measure nope" in err and "X, Y, Z" in err
+    assert main(["lint-model", str(path), "--table", "A", "--measure", "Z"]) == 2
+    assert "unknown measure Z" in capsys.readouterr().err

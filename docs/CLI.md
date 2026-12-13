@@ -176,7 +176,10 @@ EARLIER is superseded by VAR capture — flat and type-checkable.
 
 Groups findings by `table.measure`; `--table T` restricts to one table
 (an unknown name exits 2 rather than reporting a false clean model),
-matched case-insensitively. `--sarif` prints a SARIF 2.1.0 document
+matched case-insensitively. `--measure M` restricts to one measure the
+same way (any case, composable with `--table`; an unknown name exits 2 and
+lists the available measures), which is the quick check after editing a
+single measure in a large model. `--sarif` prints a SARIF 2.1.0 document
 with one result per finding, each carrying a `locations[]` entry:
 `physicalLocation.artifactLocation.uri` is the model path as passed
 to `--model` (`-` for stdin), followed by a JSON Pointer fragment
