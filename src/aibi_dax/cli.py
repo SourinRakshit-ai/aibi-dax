@@ -14,6 +14,7 @@ from .antipattern import ALL_RULES, Rule, rule_summary
 from .completions import SHELLS
 from .completions import script as completion_script
 from .complexity import rank_measures, report, weight
+from .config import ConfigError, load_excluded_rules
 from .lint import (
     lint_expression,
     lint_findings,
@@ -122,6 +123,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_lint.add_argument("--exclude-rule", action="append", metavar="NAME",
                         help="run every rule except these (repeatable; wins over --rule)")
     p_lint.add_argument("--list-rules", action="store_true", help="print the rule inventory and exit")
+    p_lint.add_argument("--no-config", action="store_true",
+                        help="ignore exclude_rules from .dxa.toml / pyproject.toml")
 
     p_lint_model = sub.add_parser("lint-model", help="anti-pattern findings across a model dump")
     p_lint_model.add_argument("model", help="path to model JSON (`-` for stdin)")
@@ -131,6 +134,8 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p_lint_model.add_argument("--table", help="restrict findings to one table")
     p_lint_model.add_argument("--measure", help="restrict findings to one measure (any case)")
+    p_lint_model.add_argument("--no-config", action="store_true",
+                              help="ignore exclude_rules from .dxa.toml / pyproject.toml")
     p_lint_model.add_argument("--rule", action="append", metavar="NAME",
                               help="run only this rule (function name; repeatable)")
     p_lint_model.add_argument("--exclude-rule", action="append", metavar="NAME",
@@ -325,6 +330,31 @@ def _select_measure(model: Model, name: str) -> tuple[Model | None, int]:
     return {"tables": tables}, 0
 
 
+def _config_exclusions(args: argparse.Namespace) -> tuple[list[str], int]:
+    """Rules the project configuration excludes by default, or `([], 2)`.
+
+    Skipped under `--no-config`. A rule the user selected with `--rule`
+    is never excluded by configuration — naming it is an explicit ask.
+    Unknown names in the file are an error that names the file.
+    """
+    if getattr(args, "no_config", False):
+        return [], 0
+    try:
+        configured, source = load_excluded_rules()
+    except ConfigError as exc:
+        print(f"dxa: {exc}", file=sys.stderr)
+        return [], 2
+    known = {rule.__name__ for rule in ALL_RULES}
+    unknown = [name for name in configured if name not in known]
+    if unknown:
+        inventory = ", ".join(rule.__name__ for rule in ALL_RULES)
+        print(f"dxa: unknown rule {', '.join(unknown)} in {source} — one of: {inventory}",
+              file=sys.stderr)
+        return [], 2
+    selected = set(getattr(args, "rule", None) or [])
+    return [name for name in configured if name not in selected], 0
+
+
 def _rules_for(
     names: list[str] | None, excluded: list[str] | None = None
 ) -> tuple[list[Rule] | None, int]:
@@ -481,8 +511,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "lint":
         if getattr(args, "list_rules", False):
+            configured, code = _config_exclusions(args)
+            if code:
+                return code
             inventory, code = _rules_for(
-                getattr(args, "rule", None), getattr(args, "exclude_rule", None)
+                getattr(args, "rule", None),
+                (getattr(args, "exclude_rule", None) or []) + configured,
             )
             if code:
                 return code
@@ -500,8 +534,12 @@ def main(argv: list[str] | None = None) -> int:
         expr, code = _expression(args)
         if expr is None:
             return code
+        configured, code = _config_exclusions(args)
+        if code:
+            return code
         rules, code = _rules_for(
-            getattr(args, "rule", None), getattr(args, "exclude_rule", None)
+            getattr(args, "rule", None),
+            (getattr(args, "exclude_rule", None) or []) + configured,
         )
         if code:
             return code
@@ -523,8 +561,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "lint-model":
+        configured, code = _config_exclusions(args)
+        if code:
+            return code
         rules, code = _rules_for(
-            getattr(args, "rule", None), getattr(args, "exclude_rule", None)
+            getattr(args, "rule", None),
+            (getattr(args, "exclude_rule", None) or []) + configured,
         )
         if code:
             return code

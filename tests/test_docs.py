@@ -335,3 +335,10 @@ def test_architecture_page_describes_every_module() -> None:
 
 def test_architecture_page_is_in_the_nav() -> None:
     assert "architecture.md" in Path("mkdocs.yml").read_text(encoding="utf-8")
+
+
+def test_cli_docs_describe_project_configuration() -> None:
+    text = DOC.read_text(encoding="utf-8")
+    section = text.split("## Project configuration", 1)[1].split("\n## ", 1)[0]
+    assert ".dxa.toml" in section and "[tool.dxa]" in section
+    assert "--no-config" in section and "--rule" in section
