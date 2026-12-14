@@ -1295,6 +1295,14 @@ def test_single_column_iterator_bare_leaves_qualified_form_alone():
     assert flag("SUMX(") is None
 
 
+def test_single_column_iterator_bare_needs_a_table_reference():
+    flag = antipattern.single_column_iterator_bare
+    assert flag("SUMX(VALUES(P[n]), [Sales])") is None
+    assert flag("SUMX(FILTER('T', [a] > 1), [Amount])") is None
+    assert flag("SUMX(ALL('T'), [Amount])") is None
+    assert flag("SUMX(Sales, [Amount])") is not None  # unquoted table name
+
+
 def test_constant_condition_walks_nested_calls():
     """Rule 41 must apply inside iterators and larger expressions, not only at the root."""
     flag = antipattern.constant_condition
