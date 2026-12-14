@@ -406,3 +406,16 @@ def test_deeply_nested_expressions_raise_parse_error_not_recursion_error():
     with pytest.raises(ParseError, match="nested too deeply"):
         parse("IF(1," * 400 + "1" + ",1)" * 400)
     assert parse("(" * 20 + "1" + ")" * 20) is not None
+
+
+def test_row_tuple_table_constructors_parse_as_nested_lists():
+    from aibi_dax.parser import List, Literal, parse
+
+    tree = parse('{("A",1),("B",2)}')
+    assert tree == List(items=(
+        List(items=(Literal('"A"'), Literal("1"))),
+        List(items=(Literal('"B"'), Literal("2"))),
+    ))
+    assert parse("{(1)}") == List(items=(Literal("1"),))  # a lone paren is not a tuple
+    assert parse("{(1) + 2, (3, 4)}").items[1] == List(items=(Literal("3"), Literal("4")))
+    assert parse("COUNTROWS({(1, 2)})") is not None
