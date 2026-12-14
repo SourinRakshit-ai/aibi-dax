@@ -1650,3 +1650,10 @@ def test_switch_true_single_case_silent_shapes():
     assert flag("SWITCH(TRUE(), TRUE(), 1, 2)") is None
     assert flag("SWITCH(TRUE(), 1, 2, 3)") is None
     assert flag("SWITCH(TRUE())") is None
+
+
+def test_literal_function_names_match_in_any_case():
+    assert antipattern.blank_comparison("Blank() = [x]") is not None
+    assert antipattern.blank_comparison("[x] = Blank()") is not None
+    assert antipattern.bare_all_table("CALCULATE([x], All('T'))") is not None
+    assert antipattern.switch_missing_default("Switch([a], 1, 2)") is not None
