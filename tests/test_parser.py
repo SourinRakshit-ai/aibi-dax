@@ -406,3 +406,10 @@ def test_deeply_nested_expressions_raise_parse_error_not_recursion_error():
     with pytest.raises(ParseError, match="nested too deeply"):
         parse("IF(1," * 400 + "1" + ",1)" * 400)
     assert parse("(" * 20 + "1" + ")" * 20) is not None
+
+
+def test_var_and_return_keywords_are_case_insensitive():
+    from aibi_dax.parser import Var, parse
+
+    for text in ("var x = 1 return x", "Var x = 1 Return x", "VAR x = 1 var y = 2 return x + y"):
+        assert isinstance(parse(text), Var), text
