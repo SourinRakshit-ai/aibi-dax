@@ -39,3 +39,9 @@ def test_list_measures_flattens_with_table_annotation():
         ("Calendar", "Calendar fans"),
         ("Sales", "Revenue"),
     ]
+
+
+def test_load_model_accepts_utf8_bom(tmp_path):
+    path = tmp_path / "m.json"
+    path.write_bytes(b"\xef\xbb\xbf" + b'{"tables": []}')
+    assert model_io.load_model(path) == {"tables": []}
