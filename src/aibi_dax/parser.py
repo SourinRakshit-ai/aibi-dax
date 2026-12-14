@@ -109,8 +109,23 @@ class Var:
     body: Node
 
 
+@dataclass(frozen=True)
+class Omitted:
+    """An empty argument slot, as in `IF(c,, 1)` or `RANKX(t, e,, DESC)`."""
+
+
 Node = (
-    Literal | ColumnRef | QualifiedColumn | TableRef | Ident | Call | Binary | List | Unary | Var
+    Literal
+    | ColumnRef
+    | QualifiedColumn
+    | TableRef
+    | Ident
+    | Call
+    | Binary
+    | List
+    | Unary
+    | Var
+    | Omitted
 )
 
 # Precedence ladder: index binds looser -> tighter. IN is a word token, but
@@ -277,7 +292,11 @@ class _Parser:
             self._next()
             return Call(name=name, args=())
         while True:
-            args.append(self._expr())
+            slot = self._peek()
+            if slot is not None and slot.value in (",", ")"):
+                args.append(Omitted())
+            else:
+                args.append(self._expr())
             sep = self._peek()
             if sep is None:
                 raise self._error(f"unterminated arguments of {name}(…")
