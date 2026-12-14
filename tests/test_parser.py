@@ -420,3 +420,14 @@ def test_long_operator_chain_is_a_parse_error_not_a_rule_crash():
     assert lint_expression(chain) == []
     assert parse("+".join(["[a]"] * 100)) is not None
     assert lint_expression("+".join(["[a]"] * 250)) == []
+
+
+def test_strict_equality_operator_parses_as_its_own_operator():
+    from aibi_dax.parser import Binary, ColumnRef, parse
+
+    assert parse("[a] == [b]") == Binary(op="==", left=ColumnRef("a"), right=ColumnRef("b"))
+    assert parse("[a] = [b]").op == "="
+    # `==` is strict equality, so `[x] == BLANK()` is not the unreliable `=` form
+    from aibi_dax import antipattern
+
+    assert antipattern.blank_comparison("[x] == BLANK()") is None
