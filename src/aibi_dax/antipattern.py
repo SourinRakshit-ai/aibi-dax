@@ -113,7 +113,9 @@ def _has_call(node: Node, name: str) -> bool:
 
 
 def _is_numeric_literal(node: Node) -> bool:
-    """A numeric `Literal` (numbers tokenize without quote marks)."""
+    """A numeric `Literal`, optionally signed (numbers tokenize without quote marks)."""
+    if isinstance(node, Unary) and node.op in ("-", "+"):
+        return _is_numeric_literal(node.operand)
     return isinstance(node, Literal) and not node.text.startswith(("'", '"'))
 
 

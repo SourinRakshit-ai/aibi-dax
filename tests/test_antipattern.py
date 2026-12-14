@@ -1650,3 +1650,12 @@ def test_switch_true_single_case_silent_shapes():
     assert flag("SWITCH(TRUE(), TRUE(), 1, 2)") is None
     assert flag("SWITCH(TRUE(), 1, 2, 3)") is None
     assert flag("SWITCH(TRUE())") is None
+
+
+def test_raw_division_treats_signed_literal_denominators_as_constants():
+    flag = antipattern.raw_division
+    assert flag("[a] / -2") is None
+    assert flag("[a] / +2") is None
+    assert flag("[a] / -2.5") is None
+    assert flag("[a] / -[b]") is not None
+    assert flag("[a] / [b]") is not None
