@@ -201,7 +201,7 @@ def _eq_blank(node: Node) -> bool:
         case Binary(op="=", left=left, right=right):
             for side in (left, right):
                 match side:
-                    case Call(name="BLANK" | "blank", args=()):
+                    case Call(name=fn, args=()) if fn.upper() == "BLANK":
                         return True
             return _eq_blank(left) or _eq_blank(right)
         case Call(_, args):
@@ -227,8 +227,9 @@ _BLANK_MSG = (
 def bare_all_table(expr: str) -> str | None:
     """Single-argument ALL(table) used as a filter eraser — REMOVEFILTERS is unambiguous.
 
-    AST-driven: an ALL call whose single argument is a table/column/identifier
-    reference; falls back to the legacy regex when the expression does not parse.
+    AST-driven: an ALL call that is a direct CALCULATE/CALCULATETABLE filter
+    argument with a single table/column/identifier reference; falls back to
+    the legacy regex when the expression does not parse.
     """
     try:
         tree = parse(expr)
@@ -238,13 +239,17 @@ def bare_all_table(expr: str) -> str | None:
         return None
     if _count_calls(tree, "ALL") == 0:
         return None
-    # Confirm every ALL site in this tree has exactly one reference argument.
-    for node in _walk_calls(tree):
-        match node:
-            case Call(name="ALL" | "all", args=(arg,)) if isinstance(
-                arg, (TableRef, ColumnRef, Ident)
-            ):
-                return _ALL_MSG
+    # ALL(ref) is only a filter eraser when it is a direct CALCULATE filter
+    # argument; as a table function (FILTER(ALL(t), …)) it is not replaceable.
+    for call in _walk_calls(tree):
+        if call.name.upper() not in ("CALCULATE", "CALCULATETABLE"):
+            continue
+        for arg in call.args[1:]:
+            match arg:
+                case Call(name=fn, args=(ref,)) if fn.upper() == "ALL" and isinstance(
+                    ref, (TableRef, ColumnRef, Ident)
+                ):
+                    return _ALL_MSG
     return None
 
 
@@ -610,7 +615,7 @@ def switch_missing_default(expr: str) -> str | None:
         return None
     for call in _walk_calls(tree):
         match call:
-            case Call(name="SWITCH" | "switch", args=args):
+            case Call(name=fn, args=args) if fn.upper() == "SWITCH":
                 if len(args) >= 3 and (len(args) - 1) % 2 == 0:
                     return _SWITCH_MSG
     return None
