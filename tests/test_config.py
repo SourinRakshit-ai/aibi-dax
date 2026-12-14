@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -91,3 +92,28 @@ def test_unknown_rule_in_config_exits_two_and_names_the_file(tmp_path, monkeypat
     _write(tmp_path / ".dxa.toml", "exclude_rules = [\n")
     assert main(["lint", EXPR]) == 2
     assert "invalid TOML" in capsys.readouterr().err
+
+
+def test_non_utf8_config_raises_config_error(tmp_path):
+    (tmp_path / ".dxa.toml").write_bytes(b"\xff\xfe\x00")
+    with pytest.raises(ConfigError, match="not valid UTF-8"):
+        load_excluded_rules(tmp_path)
+
+
+def test_unreadable_config_raises_config_error(tmp_path):
+    path = _write(tmp_path / ".dxa.toml", "exclude_rules = []\n")
+    path.chmod(0)
+    try:
+        if path.stat().st_mode & 0o444 and os.access(path, os.R_OK):
+            pytest.skip("permissions not enforced for this user")
+        with pytest.raises(ConfigError, match="cannot read"):
+            load_excluded_rules(tmp_path)
+    finally:
+        path.chmod(0o644)
+
+
+def test_lint_exits_two_on_non_utf8_config(tmp_path, monkeypatch, capsys):
+    (tmp_path / ".dxa.toml").write_bytes(b"\xff\xfe\x00")
+    monkeypatch.chdir(tmp_path)
+    assert main(["lint", EXPR]) == 2
+    assert "not valid UTF-8" in capsys.readouterr().err

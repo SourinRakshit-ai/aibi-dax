@@ -44,7 +44,12 @@ def _fallback_rules(text: str, section: str | None) -> list[str] | None:
 
 def _rules_from(path: Path) -> list[str] | None:
     """Excluded rule names from one file, or None when it configures nothing."""
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise ConfigError(f"{path}: not valid UTF-8") from None
+    except OSError as exc:
+        raise ConfigError(f"{path}: cannot read: {exc.strerror or exc}") from None
     pyproject = path.name == "pyproject.toml"
     if tomllib is None:
         rules = _fallback_rules(text, "tool.dxa" if pyproject else None)
