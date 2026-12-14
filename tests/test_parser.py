@@ -406,3 +406,17 @@ def test_deeply_nested_expressions_raise_parse_error_not_recursion_error():
     with pytest.raises(ParseError, match="nested too deeply"):
         parse("IF(1," * 400 + "1" + ",1)" * 400)
     assert parse("(" * 20 + "1" + ")" * 20) is not None
+
+
+def test_long_operator_chain_is_a_parse_error_not_a_rule_crash():
+    import pytest
+
+    from aibi_dax.lint import lint_expression
+    from aibi_dax.parser import ParseError, parse
+
+    chain = "+".join(["[a]"] * 1000)
+    with pytest.raises(ParseError, match="nested too deeply"):
+        parse(chain)
+    assert lint_expression(chain) == []
+    assert parse("+".join(["[a]"] * 100)) is not None
+    assert lint_expression("+".join(["[a]"] * 250)) == []
