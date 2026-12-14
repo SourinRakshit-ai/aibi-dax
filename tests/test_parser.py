@@ -406,3 +406,17 @@ def test_deeply_nested_expressions_raise_parse_error_not_recursion_error():
     with pytest.raises(ParseError, match="nested too deeply"):
         parse("IF(1," * 400 + "1" + ",1)" * 400)
     assert parse("(" * 20 + "1" + ")" * 20) is not None
+
+
+def test_omitted_call_arguments_parse_as_omitted_nodes():
+    from aibi_dax.parser import Call, Literal, Omitted, parse
+
+    tree = parse("IF([a],,1)")
+    assert isinstance(tree, Call) and len(tree.args) == 3
+    assert tree.args[1] == Omitted() and tree.args[2] == Literal("1")
+    rank = parse("RANKX(ALL(T),[m],,DESC)")
+    assert isinstance(rank, Call) and len(rank.args) == 4
+    assert rank.args[2] == Omitted()
+    trailing = parse("F(1,)")
+    assert isinstance(trailing, Call) and trailing.args[1] == Omitted()
+    assert parse("F()").args == ()
