@@ -12,7 +12,7 @@ _COLUMN_RE = r"\[[^\]]*(?:\]\][^\]]*)*\]"  # a doubled ]] stays inside the colum
 _TOKEN_RE = re.compile(
     _STRING_RE
     + "|" + _TABLE_RE
-    + "|" + r"\b[A-Za-z_][A-Za-z0-9_.]*\b"  # word (identifier / function / keyword)
+    + "|" + r"\b[^\W\d][\w.]*\b"  # word (identifier / function / keyword)
     + "|" + _COLUMN_RE  # column ref; a literal ] inside is escaped ]]
     + "|" + r"\d+(?:\.\d+)?"  # numeric literal
     + "|" + r">=|<=|<>|&&|\|\|"  # two-char operators (matched before single symbols)
