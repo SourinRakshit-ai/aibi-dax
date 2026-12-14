@@ -933,9 +933,15 @@ _UNUSED_VAR_MSG = (
 
 
 def _walk_idents(node: Node) -> Iterator[Ident]:
-    """Every bare identifier occurrence in the subtree."""
+    """Every bare identifier occurrence in the subtree.
+
+    An unquoted qualifier (`v[Col]`) counts: it may name a table variable.
+    """
     if isinstance(node, Ident):
         yield node
+    elif isinstance(node, QualifiedColumn):
+        if not node.table.startswith("'"):
+            yield Ident(name=node.table)
     elif isinstance(node, Var):
         yield from _walk_idents(node.value)
         yield from _walk_idents(node.body)
