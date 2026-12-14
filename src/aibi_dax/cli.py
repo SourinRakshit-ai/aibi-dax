@@ -615,7 +615,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         found = lint_model(model, rules)
         if not found:
-            print("model is clean")
+            print("{}" if getattr(args, "json", False) else "model is clean")
             return 0
         if getattr(args, "json", False):
             print(json.dumps(found))

@@ -1001,3 +1001,11 @@ def test_lint_model_measure_filter_rejects_unknown_names(tmp_path, capsys):
     assert "unknown measure nope" in err and "X, Y, Z" in err
     assert main(["lint-model", str(path), "--table", "A", "--measure", "Z"]) == 2
     assert "unknown measure Z" in capsys.readouterr().err
+
+
+def test_lint_model_json_clean_model_prints_json(tmp_path, capsys):
+    path = _write_model(tmp_path / "clean.json", json.dumps({"tables": [
+        {"name": "T", "measures": [{"name": "M", "expression": "SUM(T[a])"}]},
+    ]}))
+    assert main(["lint-model", str(path), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == {}
