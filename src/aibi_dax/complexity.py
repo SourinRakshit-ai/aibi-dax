@@ -15,6 +15,9 @@ from .model_io import Measure, Model
 ITERATORS = WEIGHTED_ITERATORS
 
 
+_NOT_CALLS = frozenset({"RETURN", "IN"})  # keywords that may precede a parenthesis
+
+
 def count_functions(expr: str) -> int:
     """Number of function-call sites, identified by WORD( adjacency."""
     if "(" not in expr:
@@ -25,6 +28,7 @@ def count_functions(expr: str) -> int:
         if t.kind == "word"
         and i + 1 < len(toks)
         and toks[i + 1].value == "("
+        and t.value.upper() not in _NOT_CALLS
     )
 
 

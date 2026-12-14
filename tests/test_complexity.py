@@ -76,3 +76,10 @@ def test_weight_counts_statistical_and_dotted_iterators():
     assert report("stdevx.s('T', [x])")["iterators"] == 1
     assert report("STDEV.S([x])")["iterators"] == 0
     assert report("SUMX('T', MEDIANX('T', [x]))")["iterators"] == 2
+
+
+def test_count_functions_skips_keywords_followed_by_a_paren():
+    assert complexity.count_functions("VAR x = 1 RETURN (x + 1)") == 0
+    assert complexity.count_functions("[a] IN ({1}) && [b] in (1, 2)") == 0
+    assert complexity.count_functions("var x = 1 return (SUM(T[a]))") == 1
+    assert complexity.count_functions("IF(a, (1))") == 1
