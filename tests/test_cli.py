@@ -1001,3 +1001,8 @@ def test_lint_model_measure_filter_rejects_unknown_names(tmp_path, capsys):
     assert "unknown measure nope" in err and "X, Y, Z" in err
     assert main(["lint-model", str(path), "--table", "A", "--measure", "Z"]) == 2
     assert "unknown measure Z" in capsys.readouterr().err
+
+
+def test_lint_model_stdin_with_bom(monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", io.StringIO("\ufeff" + json.dumps({"tables": []})))
+    assert main(["lint-model", "-"]) == 0
