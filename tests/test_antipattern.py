@@ -1650,3 +1650,25 @@ def test_switch_true_single_case_silent_shapes():
     assert flag("SWITCH(TRUE(), TRUE(), 1, 2)") is None
     assert flag("SWITCH(TRUE(), 1, 2, 3)") is None
     assert flag("SWITCH(TRUE())") is None
+
+
+def test_regex_rules_ignore_text_inside_literals_and_comments():
+    assert antipattern.earlier_var('IF([a], "use EARLIER(x)", 1)') is None
+    assert antipattern.earlier_var("[a] // EARLIER(x)") is None
+    assert antipattern.earlier_var("SUM('EARLIER('[c])") is None
+    pair = 'IF(HASONEVALUE(T[k]), "VALUES(x)", 1)'
+    assert antipattern.values_with_hasonevalue(pair) is None
+    other = 'IF([HASONEVALUE(x)], VALUES(T[k]), 1)'
+    assert antipattern.values_with_hasonevalue(other) is None
+    quoted = 'SUMX(1, "CALCULATE(ALL(T))")'
+    assert antipattern.all_first_argument(quoted) is None
+
+
+def test_all_first_argument_needs_an_iterator_or_calculate_not_any_x_suffix():
+    flag = antipattern.all_first_argument
+    assert flag("MAX(ALL(T[c]))") is None
+    assert flag("MIN(ALL(T[c]), 1)") is None
+    assert flag("CALCULATE(ALL(T[c]))") is not None
+    assert flag("RANKX(ALL(T), [m])") is not None
+    assert flag("PERCENTILEX.INC(ALL(T), [m], 0.5)") is not None
+    assert flag("sumx(ALL('Sales'), [Amount])") is not None
