@@ -253,7 +253,7 @@ class _Parser:
             return List(items=())
         items: list[Node] = []
         while True:
-            items.append(self._expr())
+            items.append(self._list_item())
             sep = self._peek()
             if sep is None:
                 raise self._error("unterminated { … } list")
@@ -264,6 +264,27 @@ class _Parser:
                 self._next()
                 return List(items=tuple(items))
             raise self._error("expected ',' or '}' inside { … }")
+
+    def _list_item(self) -> Node:
+        """One `{ … }` item: an expression, or a `(a, b, …)` row tuple."""
+        start = self._i
+        opener = self._peek()
+        if opener is not None and opener.value == "(":
+            self._next()
+            first = self._expr()
+            sep = self._peek()
+            if sep is not None and sep.value == ",":
+                row = [first]
+                while (sep := self._peek()) is not None and sep.value == ",":
+                    self._next()
+                    row.append(self._expr())
+                closing = self._peek()
+                if closing is None or closing.value != ")":
+                    raise self._error("expected ')' to close a row tuple")
+                self._next()
+                return List(items=tuple(row))
+            self._i = start  # a plain parenthesised expression
+        return self._expr()
 
     def _var_block(self) -> Var:
         """`VAR name = value [VAR …] RETURN body` — assignments chain left."""
