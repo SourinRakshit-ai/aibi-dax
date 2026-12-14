@@ -249,7 +249,8 @@ $ dxa lint-model model.json --summary
 ## `dxa parse "EXPR"`
 
 Reduces the expression to an AST (recursive descent; exit 2 on a
-genuinely unparseable sequence). `--json` prints the tree as JSON;
+genuinely unparseable sequence). `--json` prints the tree as JSON, each node carrying a `type` key
+with its class name;
 `--file PATH` reads the expression from a file instead of the command
 line (`-` for stdin), so multiline measures keep their shape.
 `--json` and `--tree` are mutually exclusive (exit 2). `--tree` prints it one
@@ -268,11 +269,14 @@ Binary op='+'
 ```
 $ dxa parse "1 + [A]" --json
 {
+  "type": "Binary",
   "op": "+",
   "left": {
+    "type": "Literal",
     "text": "1"
   },
   "right": {
+    "type": "ColumnRef",
     "name": "A"
   }
 }
