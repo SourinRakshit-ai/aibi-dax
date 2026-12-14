@@ -1650,3 +1650,11 @@ def test_switch_true_single_case_silent_shapes():
     assert flag("SWITCH(TRUE(), TRUE(), 1, 2)") is None
     assert flag("SWITCH(TRUE(), 1, 2, 3)") is None
     assert flag("SWITCH(TRUE())") is None
+
+
+def test_unused_variable_counts_a_table_variable_used_as_a_column_qualifier():
+    flag = antipattern.unused_variable
+    assert flag("VAR v = SUMMARIZE(T, T[a]) RETURN MAX(v[a])") is None
+    assert flag("VAR v = T VAR w = MAX(v[a]) RETURN w") is None
+    assert flag("VAR v = T RETURN MAX(Other[a])") is not None
+    assert flag("VAR v = T RETURN MAX('v'[a])") is not None  # a quoted name is a real table
