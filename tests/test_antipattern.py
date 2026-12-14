@@ -1650,3 +1650,11 @@ def test_switch_true_single_case_silent_shapes():
     assert flag("SWITCH(TRUE(), TRUE(), 1, 2)") is None
     assert flag("SWITCH(TRUE(), 1, 2, 3)") is None
     assert flag("SWITCH(TRUE())") is None
+
+
+def test_single_column_iterator_flags_unquoted_table_names():
+    flag = antipattern.single_column_iterator
+    assert flag("SUMX(Sales, Sales[Amount])") is not None
+    assert flag("AVERAGEX('Sales', Sales[Amount])") is not None
+    assert flag("SUMX(Sales, Other[Amount])") is None
+    assert flag("VAR v = FILTER(T, T[a] > 1) RETURN SUMX(v, v[a])") is None
