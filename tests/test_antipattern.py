@@ -1690,3 +1690,12 @@ def test_literal_function_names_match_in_any_case():
     assert antipattern.blank_comparison("[x] = Blank()") is not None
     assert antipattern.bare_all_table("CALCULATE([x], All('T'))") is not None
     assert antipattern.switch_missing_default("Switch([a], 1, 2)") is not None
+
+
+def test_raw_division_treats_signed_literal_denominators_as_constants():
+    flag = antipattern.raw_division
+    assert flag("[a] / -2") is None
+    assert flag("[a] / +2") is None
+    assert flag("[a] / -2.5") is None
+    assert flag("[a] / -[b]") is not None
+    assert flag("[a] / [b]") is not None
