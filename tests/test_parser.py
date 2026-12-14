@@ -406,3 +406,14 @@ def test_deeply_nested_expressions_raise_parse_error_not_recursion_error():
     with pytest.raises(ParseError, match="nested too deeply"):
         parse("IF(1," * 400 + "1" + ",1)" * 400)
     assert parse("(" * 20 + "1" + ")" * 20) is not None
+
+
+def test_leading_dot_and_exponent_number_literals():
+    from aibi_dax.parser import Binary, Literal, parse
+
+    assert parse(".5") == Literal(".5")
+    assert parse("1e3") == Literal("1e3")
+    assert parse("1.5E-3") == Literal("1.5E-3")
+    assert parse("2E+2") == Literal("2E+2")
+    assert parse("1.5") == Literal("1.5")
+    assert parse("[a] * .5") == Binary("*", parse("[a]"), Literal(".5"))
