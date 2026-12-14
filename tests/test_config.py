@@ -91,3 +91,8 @@ def test_unknown_rule_in_config_exits_two_and_names_the_file(tmp_path, monkeypat
     _write(tmp_path / ".dxa.toml", "exclude_rules = [\n")
     assert main(["lint", EXPR]) == 2
     assert "invalid TOML" in capsys.readouterr().err
+
+
+def test_utf8_bom_in_config_is_accepted(tmp_path):
+    (tmp_path / ".dxa.toml").write_bytes(b'\xef\xbb\xbfexclude_rules = ["raw_division"]\n')
+    assert load_excluded_rules(tmp_path)[0] == ["raw_division"]
