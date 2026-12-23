@@ -469,3 +469,10 @@ def test_leading_dot_and_exponent_number_literals():
     assert parse("2E+2") == Literal("2E+2")
     assert parse("1.5") == Literal("1.5")
     assert parse("[a] * .5") == Binary("*", parse("[a]"), Literal(".5"))
+
+
+def test_var_and_return_keywords_are_case_insensitive():
+    from aibi_dax.parser import Var, parse
+
+    for text in ("var x = 1 return x", "Var x = 1 Return x", "VAR x = 1 var y = 2 return x + y"):
+        assert isinstance(parse(text), Var), text

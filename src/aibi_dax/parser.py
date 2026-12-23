@@ -223,7 +223,7 @@ class _Parser:
                 return QualifiedColumn(table=tok.value, name=_column_name(nxt.value))
             return TableRef(name=tok.value)
         if tok.kind == "word":
-            if tok.value == "VAR":
+            if tok.value.upper() == "VAR":
                 return self._var_block()
             nxt = self._peek()
             if nxt is not None and nxt.value == "(":
@@ -289,7 +289,7 @@ class _Parser:
     def _var_block(self) -> Var:
         """`VAR name = value [VAR …] RETURN body` — assignments chain left."""
         name_tok = self._next()
-        if name_tok.kind != "word" or name_tok.value == "RETURN":
+        if name_tok.kind != "word" or name_tok.value.upper() == "RETURN":
             raise self._error("expected a variable name after VAR")
         start = self._peek()
         if start is None or start.value != "=":
@@ -299,9 +299,9 @@ class _Parser:
         nxt = self._peek()
         if nxt is None:
             raise self._error("expected RETURN after the VAR assignment")
-        if nxt.kind == "word" and nxt.value == "VAR":
+        if nxt.kind == "word" and nxt.value.upper() == "VAR":
             return Var(name=name_tok.value, value=value, body=self._primary())
-        if not (nxt.kind == "word" and nxt.value == "RETURN"):
+        if not (nxt.kind == "word" and nxt.value.upper() == "RETURN"):
             raise self._error("expected RETURN (or another VAR) after the assignment")
         self._next()  # consume RETURN
         return Var(name=name_tok.value, value=value, body=self._expr())
