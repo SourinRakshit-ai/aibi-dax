@@ -290,6 +290,30 @@ class _Parser:
             raise self._error(f"expected ',' or ')' inside {name}(…")
 
 
+_MAX_TREE_DEPTH = 300
+
+
+def _too_deep(root: Node) -> bool:
+    """True when the tree is deeper than the recursive rule walkers can follow."""
+    stack: list[tuple[Node, int]] = [(root, 1)]
+    while stack:
+        node, depth = stack.pop()
+        if depth > _MAX_TREE_DEPTH:
+            return True
+        match node:
+            case Call(args=children) | List(items=children):
+                stack.extend((child, depth + 1) for child in children)
+            case Binary(left=left, right=right):
+                stack.append((left, depth + 1))
+                stack.append((right, depth + 1))
+            case Unary(operand=operand):
+                stack.append((operand, depth + 1))
+            case Var(value=value, body=body):
+                stack.append((value, depth + 1))
+                stack.append((body, depth + 1))
+    return False
+
+
 @lru_cache(maxsize=512)
 def parse(expr: str) -> Node:
     """Reduce a DAX expression string to one AST node tree.
@@ -302,6 +326,9 @@ def parse(expr: str) -> Node:
     if problem is not None:
         raise ParseError(problem)
     try:
-        return _Parser(tokenize(expr)).parse()
+        tree = _Parser(tokenize(expr)).parse()
     except RecursionError:
         raise ParseError("expression is nested too deeply to parse") from None
+    if _too_deep(tree):
+        raise ParseError("expression is nested too deeply to parse")
+    return tree
