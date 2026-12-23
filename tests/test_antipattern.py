@@ -61,6 +61,19 @@ def test_bare_all_table_vs_filters_argument():
     assert antipattern.bare_all_table("CALCULATE([x], ALL('Sales', ALLSELECTED('S')))") is None
 
 
+def test_bare_all_table_ignores_all_used_as_a_table_function():
+    flag = antipattern.bare_all_table
+    assert flag("SUMX(FILTER(ALL('Sales'), [x] > 1), [x])") is None
+    assert flag("COUNTROWS(ALL('Sales'))") is None
+    assert flag("SUMX(ALL('Sales'), [x])") is None
+    assert flag("CALCULATE([x], FILTER(ALL('Sales'), [y] > 1))") is None
+    assert flag("CALCULATE([x], ALL('Sales'))") is not None
+    assert flag("CALCULATE([x], [y] > 1, ALL([a]))") is not None
+    assert flag("CALCULATETABLE('Sales', ALL('Sales'))") is not None
+    assert flag("CALCULATE([x], All('T'))") is not None
+    assert flag("FILTER(All('T'), [y] > 1)") is None
+
+
 def test_concat_ampersand_redundancy():
     bad = 'CONCATENATEX(Sales, "Q" & [Month], "-")'
     good = 'CONCATENATEX(Sales, [Month], "-")'
