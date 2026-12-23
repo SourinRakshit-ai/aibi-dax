@@ -1017,3 +1017,8 @@ def test_lint_model_json_clean_model_prints_json(tmp_path, capsys):
     ]}))
     assert main(["lint-model", str(path), "--json"]) == 0
     assert json.loads(capsys.readouterr().out) == {}
+
+
+def test_lint_model_stdin_with_bom(monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", io.StringIO("\ufeff" + json.dumps({"tables": []})))
+    assert main(["lint-model", "-"]) == 0

@@ -261,7 +261,7 @@ def _model(path: str) -> tuple[Model | None, int]:
     source = "stdin" if path == "-" else path
     try:
         if path == "-":
-            return validate_model(json.loads(sys.stdin.read())), 0
+            return validate_model(json.loads(sys.stdin.read().lstrip("\ufeff"))), 0
         return load_model(path), 0
     except OSError as exc:
         reason = exc.strerror or str(exc)

@@ -41,7 +41,7 @@ def validate_model(data: object) -> Model:
 
 def load_model(path: str | Path) -> Model:
     """Load a model JSON dump from disk; rejects malformed shapes."""
-    return validate_model(json.loads(Path(path).read_text(encoding="utf-8")))
+    return validate_model(json.loads(Path(path).read_text(encoding="utf-8-sig")))
 
 
 def list_measures(model: Model) -> list[Measure]:
