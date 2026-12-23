@@ -76,3 +76,12 @@ def test_weight_counts_statistical_and_dotted_iterators():
     assert report("stdevx.s('T', [x])")["iterators"] == 1
     assert report("STDEV.S([x])")["iterators"] == 0
     assert report("SUMX('T', MEDIANX('T', [x]))")["iterators"] == 2
+
+
+def test_trailing_newline_does_not_inflate_lines_or_chars():
+    bare = complexity.report("SUM('Sales'[Amount])")
+    for tail in ("\n", "\r\n", "\n\n"):
+        m = complexity.report("SUM('Sales'[Amount])" + tail)
+        assert m["lines"] == bare["lines"] == 1
+        assert m["chars"] == bare["chars"]
+    assert complexity.report("a\nb\n")["lines"] == 2

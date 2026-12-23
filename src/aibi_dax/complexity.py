@@ -52,13 +52,14 @@ def report(expr: str) -> dict[str, int]:
 
     Comment text does not count toward tokens, depth, or iterators —
     the code inside a comment is not code. `chars`/`lines` measure the
-    text as written, comments included.
+    text as written, comments included, without trailing newlines.
     """
     code = strip_comments(expr)
+    written = expr.rstrip("\r\n")  # a file's final newline is not content
     return {
         "tokens": len(tokenize(expr)),
-        "lines": 1 + expr.count("\n"),
-        "chars": len(expr),
+        "lines": 1 + written.count("\n"),
+        "chars": len(written),
         "functions": count_functions(expr),
         "depth": paren_depth(code),
         "iterators": sum(
