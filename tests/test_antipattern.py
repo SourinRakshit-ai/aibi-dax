@@ -328,6 +328,18 @@ def test_summarize_extra_column_leaves_grouping_alone():
     assert flag("SUMMARIZE(") is None  # unparseable → silent
 
 
+def test_summarize_extra_column_allows_name_expression_pairs_and_rollup():
+    flag = antipattern.summarize_extra_column
+    assert flag("SUMMARIZE(T, T[a], \"Tot\", SUM(T[b]))") is None
+    assert flag("SUMMARIZE(T, T[a], \"Tot\", SUM(T[b]), \"N\", COUNTROWS(T))") is None
+    assert flag("SUMMARIZE(T, ROLLUP(T[a], T[b]), \"Tot\", SUM(T[c]))") is None
+    assert flag("SUMMARIZE(T, ROLLUP(T[a]), \"Sub\", ISSUBTOTAL(T[a]))") is None
+    assert flag("SUMMARIZE(T, ROLLUPGROUP(T[a], T[b]), T[c])") is None
+    assert flag("SUMMARIZE(T, ROLLUPADDISSUBTOTAL(T[a], \"Sub\"))") is None
+    # an unpaired computed argument is still flagged
+    assert flag("SUMMARIZE(T, T[a], \"Tot\", SUM(T[b]), [x] + 1)") is not None
+
+
 def test_if_iserror_iferror_flags_hand_rolled_form():
     flag = antipattern.if_iserror_iferror
     assert flag("IF(ISERROR([A]), 0, [A])") is not None
