@@ -1729,3 +1729,11 @@ def test_unused_variable_counts_a_table_variable_used_as_a_column_qualifier():
     assert flag("VAR v = T VAR w = MAX(v[a]) RETURN w") is None
     assert flag("VAR v = T RETURN MAX(Other[a])") is not None
     assert flag("VAR v = T RETURN MAX('v'[a])") is not None  # a quoted name is a real table
+
+
+def test_single_column_iterator_flags_unquoted_table_names():
+    flag = antipattern.single_column_iterator
+    assert flag("SUMX(Sales, Sales[Amount])") is not None
+    assert flag("AVERAGEX('Sales', Sales[Amount])") is not None
+    assert flag("SUMX(Sales, Other[Amount])") is None
+    assert flag("VAR v = FILTER(T, T[a] > 1) RETURN SUMX(v, v[a])") is None

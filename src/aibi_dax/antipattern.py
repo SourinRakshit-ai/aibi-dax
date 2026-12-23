@@ -463,17 +463,20 @@ def single_column_iterator(expr: str) -> str | None:
 
     AST-driven: an aggregate iterator whose second argument is exactly the
     fully-qualified form of its (table, column) first argument can collapse
-    to the non-iterator aggregate. Unparseable text stays silent.
+    to the non-iterator aggregate. The table may be quoted or bare, unless
+    the bare name is a VAR. Unparseable text stays silent.
     """
     try:
         tree = parse(expr)
     except ParseError:
         return None
+    variables = {var.name.upper() for var in _walk_vars(tree)}
     for call in _walk_calls(tree):
         match call:
-            case Call(name=it_name, args=(TableRef() as table, QualifiedColumn() as col)) if (
+            case Call(name=it_name, args=(TableRef() | Ident() as table, QualifiedColumn() as col)) if (
                 it_name.upper() in _ITER_TO_AGG
                 and table.name.replace("'", "") == col.table.replace("'", "")
+                and table.name.upper() not in variables  # a table variable has no SUM(v[c])
             ):
                 agg = _ITER_TO_AGG[it_name.upper()]
                 return (
