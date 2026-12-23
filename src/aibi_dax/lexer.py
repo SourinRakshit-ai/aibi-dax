@@ -14,7 +14,7 @@ _TOKEN_RE = re.compile(
     + "|" + _TABLE_RE
     + "|" + r"\b[^\W\d][\w.]*\b"  # word (identifier / function / keyword)
     + "|" + _COLUMN_RE  # column ref; a literal ] inside is escaped ]]
-    + "|" + r"\d+(?:\.\d+)?"  # numeric literal
+    + "|" + r"(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?"  # numeric literal: .5, 1e3, 1.5E-3
     + "|" + r">=|<=|<>|==|&&|\|\|"  # two-char operators (matched before single symbols)
     + "|" + r"\S",  # any single non-space symbol
     re.VERBOSE,
@@ -110,7 +110,7 @@ def tokenize(expr: str) -> list[Token]:
             kind = "column"
         elif text[:1].isalpha() or text[:1] == "_":
             kind = "word"
-        elif text[:1].isdigit():
+        elif text[:1].isdigit() or (len(text) > 1 and text[:1] == "."):
             kind = "number"
         else:
             kind = "symbol"

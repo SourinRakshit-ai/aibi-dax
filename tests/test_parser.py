@@ -458,3 +458,14 @@ def test_row_tuple_table_constructors_parse_as_nested_lists():
     assert parse("{(1)}") == List(items=(Literal("1"),))  # a lone paren is not a tuple
     assert parse("{(1) + 2, (3, 4)}").items[1] == List(items=(Literal("3"), Literal("4")))
     assert parse("COUNTROWS({(1, 2)})") is not None
+
+
+def test_leading_dot_and_exponent_number_literals():
+    from aibi_dax.parser import Binary, Literal, parse
+
+    assert parse(".5") == Literal(".5")
+    assert parse("1e3") == Literal("1e3")
+    assert parse("1.5E-3") == Literal("1.5E-3")
+    assert parse("2E+2") == Literal("2E+2")
+    assert parse("1.5") == Literal("1.5")
+    assert parse("[a] * .5") == Binary("*", parse("[a]"), Literal(".5"))
