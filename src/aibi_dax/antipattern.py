@@ -2434,8 +2434,8 @@ _PLAIN_AGGREGATE = {
 def single_column_iterator_bare(expr: str) -> str | None:
     """A row iterator over a bare column reference is a plain aggregate.
 
-    AST-driven: a two-argument iterator call whose expression argument
-    is a bare ColumnRef. The qualified-call form
+    AST-driven: a two-argument iterator call over a table reference whose
+    expression argument is a bare ColumnRef. The qualified-call form
     `SUMX('T', 'T'[col])` is rule 14's shape; an expression more
     complex than a bare column stays silent.
     """
@@ -2447,7 +2447,7 @@ def single_column_iterator_bare(expr: str) -> str | None:
         name = call.name.upper()
         if name not in _PLAIN_AGGREGATE or len(call.args) != 2:
             continue
-        if isinstance(call.args[1], ColumnRef):
+        if isinstance(call.args[0], (TableRef, Ident)) and isinstance(call.args[1], ColumnRef):
             return _SINGLE_COLUMN_ITERATOR_BARE_MSG.format(
                 name=name, plain=_PLAIN_AGGREGATE[name]
             )
