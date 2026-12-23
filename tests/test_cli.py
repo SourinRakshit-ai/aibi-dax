@@ -249,9 +249,17 @@ def test_lint_model_exit_codes(model_path, capsys):
 def test_parse_tree_as_json(capsys):
     assert main(["parse", "1 + [A]", "--json"]) == 0
     tree = json.loads(capsys.readouterr().out)
-    assert tree["op"] == "+"
-    assert tree["left"] == {"text": "1"}
-    assert tree["right"] == {"name": "A"}
+    assert tree["type"] == "Binary" and tree["op"] == "+"
+    assert tree["left"] == {"type": "Literal", "text": "1"}
+    assert tree["right"] == {"type": "ColumnRef", "name": "A"}
+
+
+def test_parse_json_types_calls_and_lists(capsys):
+    assert main(["parse", "F({1}, 'T'[c])", "--json"]) == 0
+    tree = json.loads(capsys.readouterr().out)
+    assert tree["type"] == "Call" and tree["name"] == "F"
+    assert [a["type"] for a in tree["args"]] == ["List", "QualifiedColumn"]
+    assert tree["args"][0]["items"] == [{"type": "Literal", "text": "1"}]
 
 
 def test_parse_error_is_exit_two(capsys):

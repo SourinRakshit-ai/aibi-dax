@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import asdict, fields, is_dataclass
+from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import Any, TypeGuard
 
@@ -25,6 +25,18 @@ from .lint import (
 from .model_io import Model, load_model, validate_model
 from .parser import Node, ParseError, parse
 from .sarif import build_model_sarif, build_sarif
+
+
+def _node_dict(item: object) -> object:
+    """Like `asdict`, but each node dict leads with a `type` key (the node class name)."""
+    if is_dataclass(item) and not isinstance(item, type):
+        out: dict[str, object] = {"type": type(item).__name__}
+        for field in fields(item):
+            out[field.name] = _node_dict(getattr(item, field.name))
+        return out
+    if isinstance(item, tuple):
+        return [_node_dict(v) for v in item]
+    return item
 
 
 def format_tree(node: Node) -> str:
@@ -640,7 +652,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"dxa: parse error: {err}", file=sys.stderr)
             return 2
         if getattr(args, "json", False):
-            print(json.dumps(asdict(tree), indent=2))
+            print(json.dumps(_node_dict(tree), indent=2))
         elif getattr(args, "tree", False):
             print(format_tree(tree), end="")
         else:
