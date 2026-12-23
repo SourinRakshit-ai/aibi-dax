@@ -23,8 +23,12 @@ class ConfigError(ValueError):
     """The configuration file exists but cannot be used."""
 
 
+_COMMENT_RE = re.compile(r"""("[^"\n]*"|'[^'\n]*')|#[^\n]*""")
+
+
 def _fallback_rules(text: str, section: str | None) -> list[str] | None:
     """Read `exclude_rules = [...]` without tomllib (top level or one section)."""
+    text = _COMMENT_RE.sub(lambda m: m.group(1) or "", text)
     if section is None:
         body = re.split(r"^\s*\[", text, maxsplit=1, flags=re.MULTILINE)[0]
     else:

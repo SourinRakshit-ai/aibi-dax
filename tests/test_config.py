@@ -91,3 +91,12 @@ def test_unknown_rule_in_config_exits_two_and_names_the_file(tmp_path, monkeypat
     _write(tmp_path / ".dxa.toml", "exclude_rules = [\n")
     assert main(["lint", EXPR]) == 2
     assert "invalid TOML" in capsys.readouterr().err
+
+
+def test_fallback_reader_ignores_comments():
+    commented = 'exclude_rules = [\n  "a",  # "b"\n  # "c",\n  "d",\n]\n'
+    assert _fallback_rules(commented, None) == ["a", "d"]
+    header = '[project]\nname = "x"\n[tool.dxa]  # dxa settings\nexclude_rules = ["a"]\n'
+    assert _fallback_rules(header, "tool.dxa") == ["a"]
+    assert _fallback_rules('[tool.dxa]\n# exclude_rules = ["a"]\n', "tool.dxa") is None
+    assert _fallback_rules('exclude_rules = ["a#b"]  # tail\n', None) == ["a#b"]
