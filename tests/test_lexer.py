@@ -31,3 +31,14 @@ def test_tokenize_paren_depth_inputs():
 @pytest.mark.parametrize("expr", ["", "   ", "\n"])
 def test_tokenize_empty(expr):
     assert tokenize(expr) == []
+
+
+def test_non_ascii_identifiers_tokenize_as_single_words():
+    from aibi_dax.lexer import tokenize
+    from aibi_dax.parser import Var, parse
+
+    assert [(t.kind, t.value) for t in tokenize("größe + 日本語")] == [
+        ("word", "größe"), ("symbol", "+"), ("word", "日本語"),
+    ]
+    assert isinstance(parse("VAR größe = 1 RETURN größe"), Var)
+    assert parse("SUM(Täbelle[x])") is not None
