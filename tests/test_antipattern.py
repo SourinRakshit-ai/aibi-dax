@@ -1721,3 +1721,11 @@ def test_all_first_argument_needs_an_iterator_or_calculate_not_any_x_suffix():
     assert flag("RANKX(ALL(T), [m])") is not None
     assert flag("PERCENTILEX.INC(ALL(T), [m], 0.5)") is not None
     assert flag("sumx(ALL('Sales'), [Amount])") is not None
+
+
+def test_unused_variable_counts_a_table_variable_used_as_a_column_qualifier():
+    flag = antipattern.unused_variable
+    assert flag("VAR v = SUMMARIZE(T, T[a]) RETURN MAX(v[a])") is None
+    assert flag("VAR v = T VAR w = MAX(v[a]) RETURN w") is None
+    assert flag("VAR v = T RETURN MAX(Other[a])") is not None
+    assert flag("VAR v = T RETURN MAX('v'[a])") is not None  # a quoted name is a real table
