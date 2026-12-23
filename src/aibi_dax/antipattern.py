@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterator
 
-from .iterators import CLASSIC_ITERATORS, ROW_ITERATORS
+from .iterators import CLASSIC_ITERATORS, ROW_ITERATORS, WEIGHTED_ITERATORS
+from .lexer import strip_comments
 from .parser import (
     Binary,
     Call,
@@ -482,15 +483,29 @@ def single_column_iterator(expr: str) -> str | None:
     return None
 
 
+_LITERAL_RE = re.compile(r'"(?:[^"]|"")*"|\'(?:[^\']|\'\')*\'|\[[^\]]*\]')
+
+
+def _code_text(expr: str) -> str:
+    """`expr` without comments, string literals, quoted tables and bracketed columns.
+
+    For the regex-based rules: names that merely appear inside those
+    spans are data, not calls.
+    """
+    return _LITERAL_RE.sub("", strip_comments(expr))
+
+
 def earlier_var(expr: str) -> str | None:
     """EARLIER is superseded by VAR capture — flat and type-checkable."""
-    if re.search(r"\bEARLIER\s*\(", expr, re.IGNORECASE):
+    if re.search(r"\bEARLIER\s*\(", _code_text(expr), re.IGNORECASE):
         return "EARLIER(...) is deprecated — capture the outer row with VAR and reference that variable."
     return None
 
 
 _FIRST_ARG_ALL_RE = re.compile(
-    r"\b(?:CALCULATE|[A-Z]+X)\s*\(\s*(?:ALL\b|FILTER\s*\(\s*ALL\b)",
+    r"\b(?:CALCULATE|"
+    + "|".join(re.escape(name) for name in sorted(WEIGHTED_ITERATORS))
+    + r")\s*\(\s*(?:ALL\b|FILTER\s*\(\s*ALL\b)",
     re.IGNORECASE,
 )
 
@@ -499,7 +514,7 @@ def all_first_argument(expr: str) -> str | None:
     """An iterator or CALCULATE aggregating directly over ALL /
     FILTER(ALL(...)) walks every row through the filter machinery; a
     boolean filter in CALCULATE prunes earlier and reads better."""
-    if _FIRST_ARG_ALL_RE.search(expr):
+    if _FIRST_ARG_ALL_RE.search(_code_text(expr)):
         return (
             "Aggregate over ALL(...)/FILTER(ALL(...)) as the first argument — "
             "prefer a boolean filter (Table[Col] = value) inside CALCULATE."
@@ -535,7 +550,8 @@ _SELECTEDVALUE_RE = re.compile(r"HASONEVALUE\s*\(", re.IGNORECASE)
 
 def values_with_hasonevalue(expr: str) -> str | None:
     """HASONEVALUE + VALUES is the long-form SELECTEDVALUE."""
-    if _SELECTEDVALUE_RE.search(expr) and re.search(r"\bVALUES\s*\(", expr, re.IGNORECASE):
+    code = _code_text(expr)
+    if _SELECTEDVALUE_RE.search(code) and re.search(r"\bVALUES\s*\(", code, re.IGNORECASE):
         return "HASONEVALUE + VALUES — replace the pair with SELECTEDVALUE for the same semantics in one call."
     return None
 
