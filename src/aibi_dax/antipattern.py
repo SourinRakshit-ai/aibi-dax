@@ -201,7 +201,7 @@ def _eq_blank(node: Node) -> bool:
         case Binary(op="=", left=left, right=right):
             for side in (left, right):
                 match side:
-                    case Call(name="BLANK" | "blank", args=()):
+                    case Call(name=fn, args=()) if fn.upper() == "BLANK":
                         return True
             return _eq_blank(left) or _eq_blank(right)
         case Call(_, args):
@@ -615,7 +615,7 @@ def switch_missing_default(expr: str) -> str | None:
         return None
     for call in _walk_calls(tree):
         match call:
-            case Call(name="SWITCH" | "switch", args=args):
+            case Call(name=fn, args=args) if fn.upper() == "SWITCH":
                 if len(args) >= 3 and (len(args) - 1) % 2 == 0:
                     return _SWITCH_MSG
     return None
