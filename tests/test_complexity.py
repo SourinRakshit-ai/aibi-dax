@@ -85,3 +85,10 @@ def test_trailing_newline_does_not_inflate_lines_or_chars():
         assert m["lines"] == bare["lines"] == 1
         assert m["chars"] == bare["chars"]
     assert complexity.report("a\nb\n")["lines"] == 2
+
+
+def test_count_functions_skips_keywords_followed_by_a_paren():
+    assert complexity.count_functions("VAR x = 1 RETURN (x + 1)") == 0
+    assert complexity.count_functions("[a] IN ({1}) && [b] in (1, 2)") == 0
+    assert complexity.count_functions("var x = 1 return (SUM(T[a]))") == 1
+    assert complexity.count_functions("IF(a, (1))") == 1
