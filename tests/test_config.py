@@ -100,3 +100,8 @@ def test_fallback_reader_ignores_comments():
     assert _fallback_rules(header, "tool.dxa") == ["a"]
     assert _fallback_rules('[tool.dxa]\n# exclude_rules = ["a"]\n', "tool.dxa") is None
     assert _fallback_rules('exclude_rules = ["a#b"]  # tail\n', None) == ["a#b"]
+
+
+def test_utf8_bom_in_config_is_accepted(tmp_path):
+    (tmp_path / ".dxa.toml").write_bytes(b'\xef\xbb\xbfexclude_rules = ["raw_division"]\n')
+    assert load_excluded_rules(tmp_path)[0] == ["raw_division"]
