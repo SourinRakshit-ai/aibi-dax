@@ -6,8 +6,6 @@ low score while iterator-heavy switch-stairs stand out clearly (see tests).
 
 from __future__ import annotations
 
-import re
-
 from .iterators import WEIGHTED_ITERATORS
 from .lexer import strip_comments, tokenize
 from .model_io import Measure, Model
@@ -51,6 +49,22 @@ def paren_depth(expr: str) -> int:
     return worst
 
 
+def count_iterators(expr: str) -> int:
+    """Number of row-iterator call sites, token-based.
+
+    String literals, quoted table names, bracketed columns and comments
+    are separate tokens, so iterator names inside them are not calls.
+    """
+    toks = tokenize(expr)
+    return sum(
+        1 for i, t in enumerate(toks)
+        if t.kind == "word"
+        and t.value.upper() in ITERATORS
+        and i + 1 < len(toks)
+        and toks[i + 1].value == "("
+    )
+
+
 def report(expr: str) -> dict[str, int]:
     """All elementary metrics for one expression.
 
@@ -66,10 +80,7 @@ def report(expr: str) -> dict[str, int]:
         "chars": len(written),
         "functions": count_functions(expr),
         "depth": paren_depth(code),
-        "iterators": sum(
-            1 for m in re.finditer(r"\b[A-Za-z]+X(?:\.[A-Za-z]+)?\s*\(", code, re.IGNORECASE)
-            if m.group(0).split()[0].rstrip("(").strip().upper() in ITERATORS
-        ),
+        "iterators": count_iterators(expr),
     }
 
 
