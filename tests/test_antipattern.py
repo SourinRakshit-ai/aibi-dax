@@ -1711,6 +1711,11 @@ def test_regex_rules_ignore_text_inside_literals_and_comments():
     assert antipattern.values_with_hasonevalue(other) is None
     quoted = 'SUMX(1, "CALCULATE(ALL(T))")'
     assert antipattern.all_first_argument(quoted) is None
+    assert antipattern.lowercase_function("// foo(x)\nSUM([a])") is None
+    assert antipattern.lowercase_function("/* foo(x) */ SUM([a])") is None
+    assert antipattern.lowercase_function("SUM([a]) -- foo(x)") is None
+    assert antipattern.lowercase_function('SUM("// foo(x)")') is None
+    assert antipattern.lowercase_function("sum([a])") is not None
 
 
 def test_all_first_argument_needs_an_iterator_or_calculate_not_any_x_suffix():

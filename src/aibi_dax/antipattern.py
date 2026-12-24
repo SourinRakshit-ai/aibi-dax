@@ -566,9 +566,10 @@ def lowercase_function(expr: str) -> str | None:
     """DAX has no lowercase callable identifiers, so a bare lowercase word
     before ( is almost always a mistyped function name.
 
-    String literals and bracketed columns are stripped first — they are the
-    two places real text like 'computed(x)' legitimately appears."""
-    stripped = re.sub(r'"[^"]*"|\'[^\']*\'', "", expr)
+    Comments, string literals and bracketed columns are stripped first —
+    real text like 'computed(x)' legitimately appears in all three."""
+    stripped = strip_comments(expr)
+    stripped = re.sub(r'"[^"]*"|\'[^\']*\'', "", stripped)
     stripped = re.sub(r"\[[^\]]*\]", "", stripped)
     match = _LOWER_CALL_RE.search(stripped)
     if match:
