@@ -903,6 +903,53 @@ def test_model_sarif_without_model_keeps_name_fragment():
     assert uri == "model.json#/tables/T/measures/M"
 
 
+def test_model_sarif_encodes_uri_path_and_pointer():
+    from aibi_dax.sarif import build_model_sarif
+
+    doc = build_model_sarif(
+        [("My Table.M 1/2~3", "raw_division", "msg")], [], "my model #1.json"
+    )
+    uri = doc["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+    assert uri == "my%20model%20%231.json#/tables/My%20Table/measures/M%201~12~03"
+
+
+def test_model_sarif_points_duplicate_measure_names_at_their_own_index():
+    from aibi_dax.antipattern import ALL_RULES
+    from aibi_dax.lint import lint_model_findings
+    from aibi_dax.sarif import build_model_sarif
+
+    model = {"tables": [{"name": "Sales", "measures": [
+        {"name": "X", "expression": "[a] / [b]"},
+        {"name": "X", "expression": "IFERROR([a], 0)"},
+    ]}]}
+    doc = build_model_sarif(lint_model_findings(model), ALL_RULES, "my model.json", model)
+    results = doc["runs"][0]["results"]
+    assert [(r["ruleId"], r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"])
+            for r in results] == [
+        ("raw_division", "my%20model.json#/tables/0/measures/0"),
+        ("iferror_overuse", "my%20model.json#/tables/0/measures/1"),
+    ]
+
+    same_rule = {"tables": [{"name": "Sales", "measures": [
+        {"name": "X", "expression": "[a] / [b]"},
+        {"name": "X", "expression": "[c] / [d]"},
+    ]}]}
+    doc = build_model_sarif(lint_model_findings(same_rule), ALL_RULES, "m.json", same_rule)
+    assert [r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+            for r in doc["runs"][0]["results"]] == [
+        "m.json#/tables/0/measures/0",
+        "m.json#/tables/0/measures/1",
+    ]
+
+    # A finding whose rule is not in the precomputed firing sets still lands
+    # on the first matching measure name.
+    fallback = build_model_sarif(
+        [("Sales.X", "raw_division", "msg")], [], "m.json", same_rule
+    )
+    uri = fallback["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+    assert uri == "m.json#/tables/0/measures/0"
+
+
 def test_rank_rejects_non_positive_top(model_path, capsys):
     for top in (0, -1):
         assert main(["rank", model_path, "--top", str(top)]) == 2

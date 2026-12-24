@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote
 
 from . import __version__
 from .antipattern import Rule, rule_summary
+from .lint import lint_findings
 from .model_io import Model
 
 REPO_URL = "https://github.com/SourinRakshit-ai/aibi-dax"
@@ -26,14 +28,25 @@ def _driver(rules: list[Rule]) -> dict[str, Any]:
     }
 
 
-def _measure_pointers(model: Model) -> dict[str, str]:
-    """Map measure keys to RFC 6901 pointers using array indices."""
-    out: dict[str, str] = {}
+def _measure_pointers(
+    model: Model, rules: list[Rule] | None = None
+) -> dict[str, list[tuple[str, set[str]]]]:
+    """Map measure keys to (RFC 6901 pointer, firing rules) entries in model order.
+
+    Measures that share a name get one entry each so findings can be
+    matched to the measure that produced them.
+    """
+    out: dict[str, list[tuple[str, set[str]]]] = {}
     for table_index, table in enumerate(model.get("tables", [])):
         table_name = str(table.get("name", "?"))
         for measure_index, measure in enumerate(table.get("measures", [])):
             key = f"{table_name}.{measure.get('name', '?')}"
-            out[key] = f"#/tables/{table_index}/measures/{measure_index}"
+            firing = {
+                rule for rule, _ in lint_findings(str(measure.get("expression", "")), rules)
+            }
+            out.setdefault(key, []).append(
+                (f"#/tables/{table_index}/measures/{measure_index}", firing)
+            )
     return out
 
 
@@ -54,15 +67,25 @@ def build_model_sarif(
     the legacy name-based fragment is kept for callers that cannot
     resolve indices. When the model comes from stdin the uri is `-`.
     """
-    pointers = _measure_pointers(model) if model is not None else {}
+    pointers = _measure_pointers(model, rules) if model is not None else {}
+    used: dict[tuple[str, str], int] = {}
     results: list[dict[str, Any]] = []
     for key, rule_name, message in findings:
-        fragment = pointers.get(key)
+        entries = pointers.get(key, [])
+        owners = [pointer for pointer, firing in entries if rule_name in firing] or [
+            pointer for pointer, _ in entries
+        ]
+        fragment = None
+        if owners:
+            turn = used.get((key, rule_name), 0)
+            used[(key, rule_name)] = turn + 1
+            fragment = owners[min(turn, len(owners) - 1)]
         if fragment is None:
             table, _sep, measure = key.partition(".")
             fragment = (
                 f"#/tables/{_escape_pointer(table)}/measures/{_escape_pointer(measure)}"
             )
+        uri = f"{quote(path_hint, safe='/:')}#{quote(fragment[1:], safe='/~')}"
         results.append(
             {
                 "ruleId": rule_name,
@@ -71,7 +94,7 @@ def build_model_sarif(
                 "locations": [
                     {
                         "physicalLocation": {
-                            "artifactLocation": {"uri": f"{path_hint}{fragment}"}
+                            "artifactLocation": {"uri": uri}
                         }
                     }
                 ],
