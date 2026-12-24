@@ -20,6 +20,8 @@ def validate_model(data: object) -> Model:
     """
     if not isinstance(data, dict):
         raise TypeError("model dump must be a JSON object")
+    if "measures" in data:
+        _validate_measures(data["measures"], "measures")
     if "tables" not in data:
         return data
     tables = data["tables"]
@@ -30,13 +32,16 @@ def validate_model(data: object) -> Model:
             raise TypeError(f"tables[{t_index}] must be an object")
         if "measures" not in table:
             continue
-        measures = table["measures"]
-        if not isinstance(measures, list):
-            raise TypeError(f"tables[{t_index}].measures must be a list")
-        for m_index, measure in enumerate(measures):
-            if not isinstance(measure, dict):
-                raise TypeError(f"tables[{t_index}].measures[{m_index}] must be an object")
+        _validate_measures(table["measures"], f"tables[{t_index}].measures")
     return data
+
+
+def _validate_measures(measures: object, path: str) -> None:
+    if not isinstance(measures, list):
+        raise TypeError(f"{path} must be a list")
+    for m_index, measure in enumerate(measures):
+        if not isinstance(measure, dict):
+            raise TypeError(f"{path}[{m_index}] must be an object")
 
 
 def load_model(path: str | Path) -> Model:
@@ -45,9 +50,14 @@ def load_model(path: str | Path) -> Model:
 
 
 def list_measures(model: Model) -> list[Measure]:
-    """Yield every measure annotated with its table name."""
+    """Yield every measure annotated with its table name.
+
+    Measures outside any table are annotated with "?".
+    """
     out: list[Measure] = []
     for table in model.get("tables", []):
         for measure in table.get("measures", []):
             out.append({**measure, "table": table.get("name", "?")})
+    for measure in model.get("measures", []):
+        out.append({**measure, "table": "?"})
     return out
