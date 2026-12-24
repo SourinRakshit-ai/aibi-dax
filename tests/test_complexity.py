@@ -87,6 +87,18 @@ def test_trailing_newline_does_not_inflate_lines_or_chars():
     assert complexity.report("a\nb\n")["lines"] == 2
 
 
+def test_iterators_ignore_literals_columns_and_comments():
+    from aibi_dax.complexity import report
+
+    assert report('"SUMX(x)"')["iterators"] == 0
+    assert report("'SUMX(x)'")["iterators"] == 0
+    assert report("[SUMX(x)]")["iterators"] == 0
+    assert report("SUM([x]) // SUMX(y)")["iterators"] == 0
+    assert report("/* MAXX(a) */ SUM([x])")["iterators"] == 0
+    assert report("SUMX('T', [x])")["iterators"] == 1
+    assert report('SUMX("T", [x])')["iterators"] == 1
+
+
 def test_count_functions_skips_keywords_followed_by_a_paren():
     assert complexity.count_functions("VAR x = 1 RETURN (x + 1)") == 0
     assert complexity.count_functions("[a] IN ({1}) && [b] in (1, 2)") == 0
