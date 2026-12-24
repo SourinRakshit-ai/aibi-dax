@@ -45,3 +45,28 @@ def test_load_model_accepts_utf8_bom(tmp_path):
     path = tmp_path / "m.json"
     path.write_bytes(b"\xef\xbb\xbf" + b'{"tables": []}')
     assert model_io.load_model(path) == {"tables": []}
+
+
+def test_validate_model_checks_top_level_measures():
+    import pytest
+
+    with pytest.raises(TypeError, match="measures must be a list"):
+        model_io.validate_model({"measures": "nope"})
+    with pytest.raises(TypeError, match="measures\\[0\\] must be an object"):
+        model_io.validate_model({"measures": [1]})
+    with pytest.raises(TypeError, match="measures must be a list"):
+        model_io.validate_model({"tables": [], "measures": "nope"})
+    assert model_io.validate_model({"measures": [{"name": "M", "expression": "1"}]}) == {
+        "measures": [{"name": "M", "expression": "1"}]
+    }
+
+
+def test_list_measures_includes_top_level_measures():
+    model = {
+        "tables": [{"name": "Sales", "measures": [{"name": "Revenue"}]}],
+        "measures": [{"name": "Global", "expression": "1"}],
+    }
+    assert [(m["table"], m["name"]) for m in model_io.list_measures(model)] == [
+        ("Sales", "Revenue"),
+        ("?", "Global"),
+    ]

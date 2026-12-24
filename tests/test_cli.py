@@ -931,6 +931,8 @@ _BAD_SHAPES = {
     "tables[0] must be an object": {"tables": ["T"]},
     "tables[0].measures must be a list": {"tables": [{"name": "T", "measures": None}]},
     "tables[0].measures[0] must be an object": {"tables": [{"name": "T", "measures": ["x"]}]},
+    "measures must be a list": {"measures": "nope"},
+    "measures[0] must be an object": {"measures": [1]},
 }
 
 
