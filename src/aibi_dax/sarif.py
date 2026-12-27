@@ -47,6 +47,12 @@ def _measure_pointers(
             out.setdefault(key, []).append(
                 (f"#/tables/{table_index}/measures/{measure_index}", firing)
             )
+    for measure_index, measure in enumerate(model.get("measures", [])):
+        key = f"?.{measure.get('name', '?')}"
+        firing = {
+            rule for rule, _ in lint_findings(str(measure.get("expression", "")), rules)
+        }
+        out.setdefault(key, []).append((f"#/measures/{measure_index}", firing))
     return out
 
 
@@ -82,9 +88,12 @@ def build_model_sarif(
             fragment = owners[min(turn, len(owners) - 1)]
         if fragment is None:
             table, _sep, measure = key.partition(".")
-            fragment = (
-                f"#/tables/{_escape_pointer(table)}/measures/{_escape_pointer(measure)}"
-            )
+            if table == "?":
+                fragment = f"#/measures/{_escape_pointer(measure)}"
+            else:
+                fragment = (
+                    f"#/tables/{_escape_pointer(table)}/measures/{_escape_pointer(measure)}"
+                )
         uri = f"{quote(path_hint, safe='/:')}#{quote(fragment[1:], safe='/~')}"
         results.append(
             {

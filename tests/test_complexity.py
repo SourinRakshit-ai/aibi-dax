@@ -104,3 +104,15 @@ def test_count_functions_skips_keywords_followed_by_a_paren():
     assert complexity.count_functions("[a] IN ({1}) && [b] in (1, 2)") == 0
     assert complexity.count_functions("var x = 1 return (SUM(T[a]))") == 1
     assert complexity.count_functions("IF(a, (1))") == 1
+
+
+def test_rank_measures_includes_top_level_measures():
+    model = {
+        "tables": [{"name": "T", "measures": [
+            {"name": "easy", "expression": SIMPLE},
+        ]}],
+        "measures": [{"name": "global hard", "expression": NESTED}],
+    }
+    ranked = complexity.rank_measures(model, top=10)
+    assert [name for _, name, _ in ranked] == ["global hard", "easy"]
+    assert ranked[0][0] == "?"

@@ -1071,3 +1071,76 @@ def test_lint_model_json_clean_model_prints_json(tmp_path, capsys):
 def test_lint_model_stdin_with_bom(monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO("\ufeff" + json.dumps({"tables": []})))
     assert main(["lint-model", "-"]) == 0
+
+
+_TOP_LEVEL = json.dumps({
+    "tables": [{"name": "Sales", "measures": [
+        {"name": "TableMeasure", "expression": "SUM([x])"},
+    ]}],
+    "measures": [{"name": "GlobalMeasure", "expression": "[x] / [y]"}],
+})
+
+
+def test_lint_model_and_rank_include_top_level_measures(tmp_path, capsys):
+    path = _write_model(tmp_path / "top.json", _TOP_LEVEL)
+    assert main(["lint-model", str(path)]) == 1
+    out = capsys.readouterr().out
+    assert "?.GlobalMeasure:" in out and "division" in out
+
+    assert main(["lint-model", str(path), "--summary", "--json"]) == 1
+    assert json.loads(capsys.readouterr().out) == {"raw_division": 1}
+
+    assert main(["rank", str(path), "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert {"table": "?", "name": "GlobalMeasure", "weight": rows[1]["weight"]} == rows[1]
+    assert len(rows) == 2
+
+
+def test_top_level_measure_filters_and_pointer(tmp_path, capsys):
+    path = _write_model(tmp_path / "top.json", _TOP_LEVEL)
+    data = json.loads(_TOP_LEVEL)
+
+    assert main(["lint-model", str(path), "--measure", "globalmeasure"]) == 1
+    out = capsys.readouterr().out
+    assert "?.GlobalMeasure:" in out and "TableMeasure" not in out
+
+    assert main(["lint-model", str(path), "--measure", "TableMeasure"]) == 0
+    assert "model is clean" in capsys.readouterr().out
+
+    assert main(["lint-model", str(path), "--table", "?"]) == 1
+    out = capsys.readouterr().out
+    assert "?.GlobalMeasure:" in out and "TableMeasure" not in out
+
+    assert main(["lint-model", str(path), "--table", "Sales"]) == 0
+    assert "model is clean" in capsys.readouterr().out
+
+    assert main(["lint-model", str(path), "--table", "?", "--measure", "GlobalMeasure"]) == 1
+    assert "?.GlobalMeasure:" in capsys.readouterr().out
+
+    assert main(["rank", str(path), "--table", "?", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [(r["table"], r["name"]) for r in rows] == [("?", "GlobalMeasure")]
+
+    assert main(["rank", str(path), "--table", "Sales", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [(r["table"], r["name"]) for r in rows] == [("Sales", "TableMeasure")]
+
+    assert main(["lint-model", str(path), "--sarif"]) == 0
+    doc = json.loads(capsys.readouterr().out)
+    uri = doc["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+    pointer = uri.split("#", 1)[1].strip("/").split("/")
+    node = data
+    for part in pointer:
+        node = node[int(part)] if isinstance(node, list) else node[part]
+    assert node["name"] == "GlobalMeasure", uri
+
+
+def test_top_level_filter_error_lists_available_names(tmp_path, capsys):
+    path = _write_model(tmp_path / "top.json", _TOP_LEVEL)
+    assert main(["lint-model", str(path), "--measure", "Nope"]) == 2
+    err = capsys.readouterr().err
+    assert "GlobalMeasure" in err and "TableMeasure" in err
+
+    assert main(["lint-model", str(path), "--table", "Nope"]) == 2
+    err = capsys.readouterr().err
+    assert "Sales" in err and "?" in err

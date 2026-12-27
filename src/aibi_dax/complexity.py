@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from .iterators import WEIGHTED_ITERATORS
 from .lexer import strip_comments, tokenize
-from .model_io import Measure, Model
+from .model_io import Measure, Model, list_measures
 
 ITERATORS = WEIGHTED_ITERATORS
 
@@ -104,10 +104,9 @@ def rank_measures(
     slice, so `--top` always means the heaviest N of the qualifying set.
     """
     scored: list[tuple[str, str, int]] = []
-    for table in model.get("tables", []):
-        for measure in table.get("measures", []):
-            expr = str(measure.get("expression", ""))
-            scored.append((str(table.get("name", "?")), str(measure.get("name", "?")), weight(expr)))
+    for measure in list_measures(model):
+        expr = str(measure.get("expression", ""))
+        scored.append((str(measure.get("table", "?")), str(measure.get("name", "?")), weight(expr)))
     if min_weight is not None:
         scored = [item for item in scored if item[2] >= min_weight]
     scored.sort(key=lambda item: (item[2], item[1]), reverse=True)
