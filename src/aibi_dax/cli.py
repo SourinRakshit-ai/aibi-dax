@@ -110,7 +110,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_rank = sub.add_parser("rank", help="most complex measures of a model dump")
     p_rank.add_argument("model", help="path to model JSON")
     p_rank.add_argument("--top", type=int, default=10, help="how many to show")
-    p_rank.add_argument("--table", help="restrict ranking to one table")
+    p_rank.add_argument("--table", help="restrict ranking to one table (`?` for measures outside tables)")
     p_rank.add_argument("--min-weight", type=int, default=None,
                         help="only measures at or above this weight")
     p_rank.add_argument("--json", action="store_true", help="emit JSON")
@@ -144,7 +144,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_lint_model.add_argument(
         "--sarif", action="store_true", help="emit SARIF 2.1.0 per finding (exit 0)"
     )
-    p_lint_model.add_argument("--table", help="restrict findings to one table")
+    p_lint_model.add_argument("--table", help="restrict findings to one table (`?` for measures outside tables)")
     p_lint_model.add_argument("--measure", help="restrict findings to one measure (any case)")
     p_lint_model.add_argument("--no-config", action="store_true",
                               help="ignore exclude_rules from .dxa.toml / pyproject.toml")
@@ -287,6 +287,8 @@ def _only_table(model: Model, name: str) -> Model:
     A table whose name is not a string never matches: typing `none`
     must not select a nameless table.
     """
+    if name == "?":
+        return {"tables": [], "measures": list(model.get("measures", []))}
     wanted = name.lower()
     return {
         "tables": [
@@ -297,17 +299,20 @@ def _only_table(model: Model, name: str) -> Model:
 
 
 def _table_names(model: Model) -> list[str]:
-    """String-valued table names, in model order."""
-    return [
+    """String-valued table names, in model order, plus `?` for top-level measures."""
+    names = [
         table["name"] for table in model.get("tables", [])
         if isinstance(table.get("name"), str)
     ]
+    if model.get("measures"):
+        names.append("?")
+    return names
 
 
 def _select_table(model: Model, name: str) -> tuple[Model | None, int]:
     """Filter to one table, or report an unknown name on stderr."""
     selected = _only_table(model, name)
-    if not selected["tables"]:
+    if not selected["tables"] and not selected.get("measures"):
         names = ", ".join(_table_names(model)) or "(none)"
         print(f"dxa: unknown table {name} — one of: {names}", file=sys.stderr)
         return None, 2
@@ -329,17 +334,22 @@ def _select_measure(model: Model, name: str) -> tuple[Model | None, int]:
         ]
         if kept:
             tables.append({**table, "measures": kept})
-    if not tables:
+    top = [
+        measure for measure in model.get("measures", [])
+        if isinstance(measure.get("name"), str) and measure["name"].lower() == wanted
+    ]
+    if not tables and not top:
         available = sorted(
             {m["name"] for t in model.get("tables", []) for m in t.get("measures", [])
              if isinstance(m.get("name"), str)}
+            | {m["name"] for m in model.get("measures", []) if isinstance(m.get("name"), str)}
         )
         print(
             f"dxa: unknown measure {name} — one of: {', '.join(available) or '(none)'}",
             file=sys.stderr,
         )
         return None, 2
-    return {"tables": tables}, 0
+    return {"tables": tables, "measures": top}, 0
 
 
 def _config_exclusions(args: argparse.Namespace) -> tuple[list[str], int]:

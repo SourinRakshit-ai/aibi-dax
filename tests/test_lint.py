@@ -91,3 +91,21 @@ def test_lint_model_findings_attribution_and_keys():
 
 def test_lint_model_findings_respects_a_rule_filter():
     assert lint.lint_model_findings(MODEL, []) == []
+
+
+TOP_LEVEL_MODEL = {
+    "tables": [
+        {"name": "Sales", "measures": [{"name": "Clean", "expression": "SUM([x])"}]},
+    ],
+    "measures": [{"name": "Global", "expression": "[x] / [y]"}],
+}
+
+
+def test_lint_model_includes_top_level_measures():
+    found = lint.lint_model(TOP_LEVEL_MODEL)
+    assert set(found) == {"?.Global"}
+
+    triples = lint.lint_model_findings(TOP_LEVEL_MODEL, [raw_division])
+    assert [key for key, _, _ in triples] == ["?.Global"]
+
+    assert lint.lint_model_summary(TOP_LEVEL_MODEL, [raw_division]) == {"raw_division": 1}

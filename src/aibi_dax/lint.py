@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .antipattern import ALL_RULES, Rule
 from .lexer import strip_comments
-from .model_io import Model
+from .model_io import Model, list_measures
 
 
 def lint_findings(expr: str, rules: list[Rule] | None = None) -> list[tuple[str, str]]:
@@ -40,12 +40,10 @@ def lint_model_findings(
     `--sarif`, so both describe the same run.
     """
     out: list[tuple[str, str, str]] = []
-    for table in model.get("tables", []):
-        table_name = str(table.get("name", "?"))
-        for measure in table.get("measures", []):
-            key = f"{table_name}.{measure.get('name', '?')}"
-            pairs = lint_findings(str(measure.get("expression", "")), rules)
-            out.extend((key, rule_name, message) for rule_name, message in pairs)
+    for measure in list_measures(model):
+        key = f"{measure.get('table', '?')}.{measure.get('name', '?')}"
+        pairs = lint_findings(str(measure.get("expression", "")), rules)
+        out.extend((key, rule_name, message) for rule_name, message in pairs)
     return out
 
 
@@ -65,10 +63,9 @@ def lint_model_summary(model: Model, rules: list[Rule] | None = None) -> dict[st
     before the rules run, exactly as in `lint_expression`.
     """
     counts: dict[str, int] = {}
-    for table in model.get("tables", []):
-        for measure in table.get("measures", []):
-            expr = strip_comments(str(measure.get("expression", "")))
-            for rule in (rules if rules is not None else ALL_RULES):
-                if rule(expr):
-                    counts[rule.__name__] = counts.get(rule.__name__, 0) + 1
+    for measure in list_measures(model):
+        expr = strip_comments(str(measure.get("expression", "")))
+        for rule in (rules if rules is not None else ALL_RULES):
+            if rule(expr):
+                counts[rule.__name__] = counts.get(rule.__name__, 0) + 1
     return counts
