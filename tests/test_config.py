@@ -39,6 +39,13 @@ def test_pyproject_without_a_dxa_table_is_skipped(tmp_path):
     assert load_excluded_rules(tmp_path) == ([], None)
 
 
+def test_pyproject_with_scalar_tool_is_skipped(tmp_path):
+    _write(tmp_path / "pyproject.toml", "tool = 1\n")
+    assert load_excluded_rules(tmp_path) == ([], None)
+    _write(tmp_path / "pyproject.toml", "[tool]\ndxa = 1\n")
+    assert load_excluded_rules(tmp_path) == ([], None)
+
+
 def test_malformed_files_raise_config_errors(tmp_path):
     _write(tmp_path / ".dxa.toml", "exclude_rules = [\n")
     with pytest.raises(ConfigError, match="invalid TOML"):
