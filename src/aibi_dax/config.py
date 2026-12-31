@@ -62,7 +62,11 @@ def _rules_from(path: Path) -> list[str] | None:
             data: dict[str, Any] = tomllib.loads(text)
         except tomllib.TOMLDecodeError as exc:
             raise ConfigError(f"{path}: invalid TOML: {exc}") from None
-        table = data.get("tool", {}).get("dxa") if pyproject else data
+        if pyproject:
+            tool = data.get("tool")
+            table = tool.get("dxa") if isinstance(tool, dict) else None
+        else:
+            table = data
         rules = table.get("exclude_rules") if isinstance(table, dict) else None
     if rules is None:
         return None
