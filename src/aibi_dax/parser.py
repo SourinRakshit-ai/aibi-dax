@@ -5,8 +5,8 @@ module reduces the same tokens to a tree so rules and tools can reason about
 argument positions and nesting instead of regex fragments.
 
 Precedence, loosest binding first: `||`, `&&`, comparison and `IN` (left-assoc),
-`+ -`, `&`, `* /`, `^` (right-assoc, binds tighter than unary minus — so
-`-2 ^ 2` is `-(2 ^ 2)` as in DAX/Python), `unary - +`, primary (calls,
+`+ -`, `&`, `* /`, `^` (right-assoc, binds tighter than unary — so
+`-2 ^ 2` is `-(2 ^ 2)` as in DAX/Python), `unary - + ! / NOT`, primary (calls,
 refs, list literals,
 parenthesization). The parser is
 permissive: it accepts a syntactic superset of real DAX (e.g. `%` symbols) so
@@ -197,14 +197,11 @@ class _Parser:
         if tok is not None and tok.kind == "word" and tok.value.upper() == "NOT":
             # `NOT` is a keyword operator, not a table qualifier or function.
             self._next()
-            return Unary(op="NOT", operand=self._unary())
+            return Unary(op="NOT", operand=self._expr(_POWER_LEVEL))
         if tok is not None and tok.kind == "symbol" and tok.value in ("-", "+", "!"):
             sign = self._next().value
-            if sign == "!":
-                # `!` binds tighter than everything except calls — plain unary
-                return Unary(op=sign, operand=self._unary())
-            # unary minus/plus grabs the whole `^` chain, like DAX/Python:
-            # -2 ^ 2 is -(2 ^ 2), not (-2) ^ 2
+            # Every unary operator grabs the whole `^` chain, like DAX/Python:
+            # -2 ^ 2 is -(2 ^ 2), and !2 ^ 2 is !(2 ^ 2)
             return Unary(op=sign, operand=self._expr(_POWER_LEVEL))
         return self._primary()
 

@@ -396,6 +396,26 @@ def test_unary_minus_does_not_swallow_outer_operators() -> None:
     assert tree.left.op == "-"
 
 
+def test_bang_and_not_grab_the_whole_power_chain() -> None:
+    from aibi_dax.parser import Binary, ColumnRef, Literal, Unary, parse
+
+    tree = parse("!2 ^ 2")
+    assert isinstance(tree, Unary)
+    assert tree.op == "!"
+    assert isinstance(tree.operand, Binary)
+    assert tree.operand.op == "^"
+    assert tree.operand.left == Literal("2")
+    assert tree.operand.right == Literal("2")
+
+    tree = parse("NOT [a] ^ 2")
+    assert isinstance(tree, Unary)
+    assert tree.op == "NOT"
+    assert isinstance(tree.operand, Binary)
+    assert tree.operand.op == "^"
+    assert tree.operand.left == ColumnRef("a")
+    assert tree.operand.right == Literal("2")
+
+
 def test_deeply_nested_expressions_raise_parse_error_not_recursion_error():
     import pytest
 
