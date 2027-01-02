@@ -1310,6 +1310,14 @@ def test_countrows_at_least_one_leaves_other_bounds_alone():
     assert flag("COUNTROWS(") is None
 
 
+def test_countrows_at_least_one_requires_one_argument():
+    flag = antipattern.countrows_at_least_one
+    assert flag("COUNTROWS() >= 1") is None
+    assert flag("1 <= COUNTROWS()") is None
+    assert flag("COUNTROWS('T', 'U') >= 1") is None
+    assert flag("1 <= COUNTROWS('T', 'U')") is None
+
+
 def test_single_column_iterator_bare_flags_each_family():
     flag = antipattern.single_column_iterator_bare
     assert flag("SUMX('T', [Amount])") is not None

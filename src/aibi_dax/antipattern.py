@@ -2436,10 +2436,11 @@ def countrows_at_least_one(expr: str) -> str | None:
     for binary in _walk_binaries(tree):
         left, right = binary.left, binary.right
         if binary.op == ">=" and isinstance(left, Call) and left.name.upper() == "COUNTROWS" \
-                and _numeric_literal(right) == 1:
+                and len(left.args) == 1 and _numeric_literal(right) == 1:
             return _COUNTROWS_AT_LEAST_ONE_MSG
         if binary.op == "<=" and _numeric_literal(left) == 1 \
-                and isinstance(right, Call) and right.name.upper() == "COUNTROWS":
+                and isinstance(right, Call) and right.name.upper() == "COUNTROWS" \
+                and len(right.args) == 1:
             return _COUNTROWS_AT_LEAST_ONE_MSG
     return None
 
