@@ -353,6 +353,12 @@ def test_summarize_extra_column_allows_name_expression_pairs_and_rollup():
     assert flag("SUMMARIZE(T, T[a], \"Tot\", SUM(T[b]), [x] + 1)") is not None
 
 
+def test_summarize_extra_column_flags_unpaired_name_literal():
+    flag = antipattern.summarize_extra_column
+    assert flag("SUMMARIZE('T', [A], \"name\")") is not None
+    assert flag("SUMMARIZE('T', \"name\")") is not None
+
+
 def test_if_iserror_iferror_flags_hand_rolled_form():
     flag = antipattern.if_iserror_iferror
     assert flag("IF(ISERROR([A]), 0, [A])") is not None

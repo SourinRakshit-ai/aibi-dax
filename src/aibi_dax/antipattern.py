@@ -890,7 +890,8 @@ def summarize_extra_column(expr: str) -> str | None:
         args = iter(call.args[1:])
         for arg in args:
             if isinstance(arg, Literal) and arg.text.startswith('"'):
-                next(args, None)  # "name", expression pair
+                if next(args, None) is None:  # "name" without its expression
+                    return _SUMMARIZE_EXTRA_MSG
             elif isinstance(arg, Call) and arg.name.upper() in _SUMMARIZE_ROLLUPS:
                 continue
             elif not isinstance(arg, (ColumnRef, QualifiedColumn)):
