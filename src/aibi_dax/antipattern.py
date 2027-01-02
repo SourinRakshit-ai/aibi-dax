@@ -2467,17 +2467,24 @@ def single_column_iterator_bare(expr: str) -> str | None:
     AST-driven: a two-argument iterator call over a table reference whose
     expression argument is a bare ColumnRef. The qualified-call form
     `SUMX('T', 'T'[col])` is rule 14's shape; an expression more
-    complex than a bare column stays silent.
+    complex than a bare column stays silent, as does a table name bound
+    by VAR.
     """
     try:
         tree = parse(expr)
     except ParseError:
         return None
+    variables = {var.name.upper() for var in _walk_vars(tree)}
     for call in _walk_calls(tree):
         name = call.name.upper()
         if name not in _PLAIN_AGGREGATE or len(call.args) != 2:
             continue
-        if isinstance(call.args[0], (TableRef, Ident)) and isinstance(call.args[1], ColumnRef):
+        table = call.args[0]
+        if (
+            isinstance(table, (TableRef, Ident))
+            and table.name.upper() not in variables
+            and isinstance(call.args[1], ColumnRef)
+        ):
             return _SINGLE_COLUMN_ITERATOR_BARE_MSG.format(
                 name=name, plain=_PLAIN_AGGREGATE[name]
             )
