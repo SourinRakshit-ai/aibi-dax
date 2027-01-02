@@ -2235,14 +2235,14 @@ def literal_condition(expr: str) -> str | None:
         if not isinstance(cond, Binary) or cond.op not in ops:
             continue
         lhs, rhs = _numeric_literal(cond.left), _numeric_literal(cond.right)
-        if lhs is None or rhs is None or not isinstance(cond.left, Literal) or not isinstance(cond.right, Literal):
+        if lhs is None or rhs is None:
             continue
         result = {
             "=": lhs == rhs, "<>": lhs != rhs, "<": lhs < rhs,
             ">": lhs > rhs, "<=": lhs <= rhs, ">=": lhs >= rhs,
         }[cond.op]
         return _LITERAL_CONDITION_MSG.format(
-            lhs=cond.left.text, op=cond.op, rhs=cond.right.text,
+            lhs=_node_text(cond.left), op=cond.op, rhs=_node_text(cond.right),
             branch="yes" if result else "else",
             result=_node_text(call.args[1 if result else 2]),
         )

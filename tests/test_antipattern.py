@@ -1207,6 +1207,19 @@ def test_literal_condition_leaves_live_conditions_alone():
     assert flag("IF(") is None
 
 
+def test_literal_condition_handles_signed_numeric_literals():
+    flag = antipattern.literal_condition
+    yes = flag("IF(-1 = -1, 2, 3)") or ""
+    assert "-1 = -1" in yes
+    assert "yes branch (2)" in yes
+    less = flag("IF(-1 < 0, 2, 3)") or ""
+    assert "-1 < 0" in less
+    assert "yes branch (2)" in less
+    no = flag("IF(-1 > 0, 2, 3)") or ""
+    assert "-1 > 0" in no
+    assert "else branch (3)" in no
+
+
 def test_coalesce_leading_blank_flags_leading_zero_arg_blank():
     flag = antipattern.coalesce_leading_blank
     assert flag("COALESCE(BLANK(), [x])") is not None
